@@ -1729,6 +1729,28 @@ data_full%>%
   )
 
 data_full%>%
+       group_by(impact)%>%
+  summarise(
+    n = n(),
+    
+    total = 1600,
+    
+    tanf_n = sum(tanf, na.rm = TRUE),
+    
+    snap_n = sum(snap, na.rm = TRUE),
+   
+    uninsured_n = sum(uninsured, na.rm = TRUE),
+  
+    on_medicaid_n = sum(on_medicaid, na.rm = TRUE),
+    
+    unemployed_n = sum(unemployed, na.rm = TRUE)
+    
+  )
+
+```
+
+```{r}
+data_full%>%
        group_by(incarc)%>%
   summarise(
     n = n(),
@@ -1746,8 +1768,11 @@ data_full%>%
     unemployed = sum(unemployed, na.rm = TRUE)
     
   )
-
 ```
+
+
+
+
 
 Econ Experiences Across Impact Groups
 
