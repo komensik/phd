@@ -1139,7 +1139,7 @@ View(help_alpha$impact_0$item.stats)
 
 ```
 
-# II. Analysis: Preferences
+# II. Analysis: Policy Preferences
 
 ## A. Name waves
 
@@ -1579,7 +1579,6 @@ names(policy_dummies_waves)
 names(policy_dummies_full_models)
 # Demographics + party/ideology + FIRE + core deservingness
 
-
 # No controls
 summary(policy_dummies_models[["m_prisonhelp_incarc"]])
 
@@ -1769,7 +1768,7 @@ summary(policy_dummies_full_models[["m_jail_access_rev_vict"]])
 
 This assumes that analses steps A, B, and C have already run. This "picks up" from the end of C.
 
-## Per DV, 1 4W Table:
+## Per DV, 1 5W Table:
 
 ```{r}
 # Assumes Steps 1-4 have already run, including:
@@ -1831,7 +1830,7 @@ make_wave_latex_table <- function(
     digits = 3
 ) {
 
-  if (length(waves) != 4L || anyDuplicated(waves)) {
+  if (length(waves) != 5L || anyDuplicated(waves)) {
     stop(
       "Supply four distinct model waves.",
       call. = FALSE
