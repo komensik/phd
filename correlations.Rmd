@@ -222,32 +222,32 @@ desor_cont_alpha$impact_0$total$raw_alpha
 
 ```{r}
 # Item Stats
-# View(desor_cont_alpha$full_sample$item.stats)
+# #View(desor_cont_alpha$full_sample$item.stats)
 ```
 
 
 ```{r}
-# View(desor_cont_alpha$incarc_1$item.stats)
+# #View(desor_cont_alpha$incarc_1$item.stats)
 ```
 
 
 ```{r}
-# View(desor_cont_alpha$vict_1$item.stats)
+# #View(desor_cont_alpha$vict_1$item.stats)
 ```
 
 
 ```{r}
-View(desor_cont_alpha$knowincarc_1$item.stats)
+#View(desor_cont_alpha$knowincarc_1$item.stats)
 ```
 
 
 ```{r}
-View(desor_cont_alpha$impact_1$item.stats)
+#View(desor_cont_alpha$impact_1$item.stats)
 ```
 
 
 ```{r}
-View(desor_cont_alpha$impact_0$item.stats)
+#View(desor_cont_alpha$impact_0$item.stats)
 
 ```
 # All Policy Outcome Correlations
@@ -417,32 +417,32 @@ pol_alpha$impact_0$total$raw_alpha
 
 ```{r}
 # Item Stats
-View(pol_alpha$full_sample$item.stats)
+#View(pol_alpha$full_sample$item.stats)
 ```
 
 
 ```{r}
-View(pol_alpha$incarc_1$item.stats)
+#View(pol_alpha$incarc_1$item.stats)
 ```
 
 
 ```{r}
-View(pol_alpha$vict_1$item.stats)
+#View(pol_alpha$vict_1$item.stats)
 ```
 
 
 ```{r}
-View(pol_alpha$knowincarc_1$item.stats)
+#View(pol_alpha$knowincarc_1$item.stats)
 ```
 
 
 ```{r}
-View(pol_alpha$impact_1$item.stats)
+#View(pol_alpha$impact_1$item.stats)
 ```
 
 
 ```{r}
-View(pol_alpha$impact_0$item.stats)
+#View(pol_alpha$impact_0$item.stats)
 
 ```
 
@@ -612,32 +612,32 @@ help_alpha$impact_0$total$raw_alpha
 
 ```{r}
 # Item Stats
-View(help_alpha$full_sample$item.stats)
+##View(help_alpha$full_sample$item.stats)
 ```
 
 
 ```{r}
-View(help_alpha$incarc_1$item.stats)
+##View(help_alpha$incarc_1$item.stats)
 ```
 
 
 ```{r}
-View(help_alpha$vict_1$item.stats)
+##View(help_alpha$vict_1$item.stats)
 ```
 
 
 ```{r}
-View(help_alpha$knowincarc_1$item.stats)
+##View(help_alpha$knowincarc_1$item.stats)
 ```
 
 
 ```{r}
-View(help_alpha$impact_1$item.stats)
+#View(help_alpha$impact_1$item.stats)
 ```
 
 
 ```{r}
-View(help_alpha$impact_0$item.stats)
+#View(help_alpha$impact_0$item.stats)
 
 ```
 
@@ -813,32 +813,32 @@ police_alpha$impact_0$total$raw_alpha
 
 ```{r}
 # Item Stats
-View(police_alpha$full_sample$item.stats)
+#View(police_alpha$full_sample$item.stats)
 ```
 
 
 ```{r}
-View(police_alpha$incarc_1$item.stats)
+#View(police_alpha$incarc_1$item.stats)
 ```
 
 
 ```{r}
-View(police_alpha$vict_1$item.stats)
+#View(police_alpha$vict_1$item.stats)
 ```
 
 
 ```{r}
-View(police_alpha$knowincarc_1$item.stats)
+#View(police_alpha$knowincarc_1$item.stats)
 ```
 
 
 ```{r}
-View(police_alpha$impact_1$item.stats)
+#View(police_alpha$impact_1$item.stats)
 ```
 
 
 ```{r}
-View(police_alpha$impact_0$item.stats)
+#View(police_alpha$impact_0$item.stats)
 
 ```
 
@@ -868,7 +868,7 @@ alpha_result
 
 as.data.frame(alpha_result$alpha.drop)
 
-View(alpha_result$alpha.drop)
+#View(alpha_result$alpha.drop)
 
 print(sample %>%
   pivot_longer(cols = all_of(police_items)) %>%
@@ -1016,9 +1016,9 @@ all - participants' opposition/ support (coded 1-5, unsure = 3)
 
 \(5\) Allow civilians to file lawsuits against police officers that use excessive force or misconduct
 
-My loose overall theory is that experiences with crime victimization may influence trust in government and policy learning. Ie, people who have been victimized may view the CJ system as differently legitimate and trustworthy, potentially extend that to the state; they will also learn things about policy. That's the context in which I'm thinking about how to use these survey items.
+My loose overall theory is that experiences with crime victimization may influence trust in government and policy learning. Ie, people who have been victimized may #View the CJ system as differently legitimate and trustworthy, potentially extend that to the state; they will also learn things about policy. That's the context in which I'm thinking about how to use these survey items.
 
-My initial view is – theoretically – these mostly might fall into two categories. The first category is policing police, or police oversight – questions 3 and 5. The second is about police violence, or police violence prevention - so questions 2 and 4. My initial view is that question 1 is different, or might not as clearly fit into the buckets. but it could also fit into some idea of constraining police?
+My initial #View is – theoretically – these mostly might fall into two categories. The first category is policing police, or police oversight – questions 3 and 5. The second is about police violence, or police violence prevention - so questions 2 and 4. My initial #View is that question 1 is different, or might not as clearly fit into the buckets. but it could also fit into some idea of constraining police?
 
 I want to make this decision in an appropriate way from the research design perspective – not select on my (xyz - forgot what this is called).
 

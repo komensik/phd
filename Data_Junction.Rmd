@@ -366,11 +366,21 @@ classic_racism <- unique(c(
 ))
 
 # ------------------------------------------------------------
-# 11. experience items 
+# 11. Experience items
 # ------------------------------------------------------------
 
-#binaries
+# Keep these ordinary personal-experience binaries because
+# they are used for economic-descriptive analyses.
+economic_self_bins <- c(
+  "on_medicaid_bin",
+  "tanf_bin",
+  "snap_bin",
+  "unemployed_bin",
+  "uninsured_bin"
+)
 
+
+# All auxiliary binary variables created by code_experience()
 experience_bins <- unique(c(
   "on_medicaid_bin",
   "no_medicaid_bin",
@@ -409,42 +419,52 @@ experience_bins <- unique(c(
   "no_unable_vote_bin"
 ))
 
-# know items
 
+# Restricted-reference proximal variables to drop.
+# knowaborted is already handled in abortion_drop.
 experience_knows <- unique(c(
-  "knowmedicaid", 
+  "knowmedicaid",
   "knowtanf",
   "knowsnap",
   "knowimmigrated",
   "knowunion",
   "knowunemployed",
+  "knowuninsured",
   "know_unable_vote"
 ))
 
-# no experience
+
+# Explicit "No / don't know" variables to drop.
+# noaborted is already handled in abortion_drop.
 no_experience <- unique(c(
-  "no_medicaid", 
+  "no_medicaid",
   "notanf",
   "nosnap",
-  "nonion",
+  "noimmigrated",
+  "nounion",
   "nounemployed",
   "nouninsured",
   "no_unable_vote"
 ))
 
-#experience impact
 
+# Overall self-or-proximal exposure variables.
+# These names come from the PREFIX supplied in experience_sets.
 experience_impact <- unique(c(
-  "medicaid_impact", 
-  "notanf_impact",
-  "nosnap_impact",
-  "nonion_impact",
-  "nounemployed_impact",
-  "nouninsured_impact",
-  "no_unable_vote_impact"
+  "medicaid_impact",
+  "tanf_impact",
+  "snap_impact",
+  "immigrated_impact",
+  "union_impact",
+  "abortion_impact",
+  "unemployment_impact",
+  "uninsured_impact",
+  "unable_vote_impact"
 ))
 
-# college
+# ------------------------------------------------------------
+# 12. College
+# ------------------------------------------------------------
 
 college <- unique(c(
 "college_econ_wellbeing",
@@ -474,7 +494,7 @@ vars_to_drop <- c(
   raw_vars,
   sm_use,
   classic_racism,
-  experience_bins,
+  setdiff(experience_bins, economic_self_bins), #includes the self-exp binaries
   experience_knows,
   no_experience,
   experience_impact,

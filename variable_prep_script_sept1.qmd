@@ -162,81 +162,140 @@ raw_data_cleaned %>%
 
 ### B. Other Experiences
 
-#### Impact Plus (Constructing For-Analysis)
+#### Econ Experiences
 
 Coding in same way as CJ experiences but in giant loop
 
 ```{r}
 
-# Function to code one experience family ---------------------------------
+# ------------------------------------------------------------
+# B. Other experiences
+# ------------------------------------------------------------
+
+# This mirrors the logic used for the primary CJ experiences,
+# while preserving TWO different versions of each measure:
+#
+# *_bin:
+#   ordinary self/know binary for descriptive use
+#
+# original self/know variable:
+#   restricted-reference version, where 0 means completely
+#   unexposed and NA means exposed in the other way
+
+
+# Function to code one experience family ----------------------
 
 code_experience <- function(data, self_var, know_var, no_var, prefix) {
   
-  impact_var   <- paste0(prefix, "_impact")
-  self_bin     <- paste0(self_var, "_bin")
-  know_bin     <- paste0(know_var, "_bin")
-  no_bin       <- paste0(no_var, "_bin")
+  impact_var <- paste0(prefix, "_impact")
+  self_bin   <- paste0(self_var, "_bin")
+  know_bin   <- paste0(know_var, "_bin")
+  no_bin     <- paste0(no_var, "_bin")
   
   data %>%
-    # 1. Overall exposure:
-    #    1 = self OR know someone
-    #    0 = neither
+    
+    # --------------------------------------------------------
+    # 1. ORDINARY BINARY VARIABLES
+    #
+    # These are created FIRST, before self/know variables
+    # are altered for the restricted-reference comparisons.
+    #
+    # We rely on a positive selection somewhere in the row
+    # to establish that the respondent answered the item.
+    # This avoids treating an entirely skipped 0/0/0 row
+    # as a substantive "No."
+    # --------------------------------------------------------
+    
     mutate(
-      !!impact_var := if_else(
-        .data[[self_var]] == 1 | .data[[know_var]] == 1,
-        1, 0,
-        missing = NA_real_
+      
+      # Personal experience:
+      # 1 = selected "You"
+      # 0 = answered item, but did not select "You"
+      # NA = no usable response to the row
+      !!self_bin := case_when(
+        .data[[self_var]] == 1 ~ 1,
+        .data[[know_var]] == 1 | .data[[no_var]] == 1 ~ 0,
+        TRUE ~ NA_real_
+      ),
+      
+      # Proximal experience:
+      # 1 = selected "Someone you know well"
+      # 0 = answered item, but did not select that option
+      # NA = no usable response to the row
+      !!know_bin := case_when(
+        .data[[know_var]] == 1 ~ 1,
+        .data[[self_var]] == 1 | .data[[no_var]] == 1 ~ 0,
+        TRUE ~ NA_real_
+      ),
+      
+      # Explicit neither / no-don't-know response
+      # Give self/know selections priority if an inconsistent
+      # combination was somehow recorded.
+      !!no_bin := case_when(
+        .data[[self_var]] == 1 | .data[[know_var]] == 1 ~ 0,
+        .data[[no_var]] == 1 ~ 1,
+        TRUE ~ NA_real_
       )
     ) %>%
     
-    # 2. Recode self/know variables:
-    #    1 = this specific kind of exposure
-    #    0 = completely unexposed
-    #    NA = exposed, but not in this particular way
+    
+    # --------------------------------------------------------
+    # 2. OVERALL EXPERIENCE WITH THIS ITEM
+    #
+    # 1 = self OR know someone
+    # 0 = explicitly neither
+    # NA = no usable response
+    # --------------------------------------------------------
+    
     mutate(
+      !!impact_var := case_when(
+        .data[[self_bin]] == 1 | .data[[know_bin]] == 1 ~ 1,
+        .data[[no_bin]] == 1 ~ 0,
+        TRUE ~ NA_real_
+      )
+    ) %>%
+    
+    
+    # --------------------------------------------------------
+    # 3. RESTRICTED-REFERENCE VARIABLES
+    #
+    # These mirror incarc / knowincarc:
+    #
+    # self variable:
+    #   1 = personal experience
+    #   0 = completely unexposed
+    #  NA = proximal-only experience
+    #
+    # know variable:
+    #   1 = proximal experience
+    #   0 = completely unexposed
+    #  NA = self-only experience
+    #
+    # Do NOT use these for ordinary prevalence estimates.
+    # Use the *_bin variables for those.
+    # --------------------------------------------------------
+    
+    mutate(
+      
       !!self_var := case_when(
-        .data[[self_var]] == 1 ~ 1,
+        .data[[self_bin]] == 1 ~ 1,
         .data[[impact_var]] == 0 ~ 0,
         TRUE ~ NA_real_
       ),
       
       !!know_var := case_when(
-        .data[[know_var]] == 1 ~ 1,
+        .data[[know_bin]] == 1 ~ 1,
         .data[[impact_var]] == 0 ~ 0,
         TRUE ~ NA_real_
-      )
-    ) %>%
-    
-    # 3. Binary versions
-    mutate(
-      !!self_bin := if_else(
-        .data[[self_var]] == 1,
-        1, 0,
-        missing = NA_real_
-      ),
-      
-      !!know_bin := if_else(
-        .data[[know_var]] == 1,
-        1, 0,
-        missing = NA_real_
-      ),
-      
-      # 1 = explicitly in neither category
-      #     OR explicitly selected the "no" option
-      !!no_bin := if_else(
-        (.data[[self_var]] == 0 & .data[[know_var]] == 0) |
-          .data[[no_var]] == 1,
-        1, 0,
-        missing = NA_real_
       )
     )
 }
 
-```
 
-9 experience groups
+# ------------------------------------------------------------
+# Experience families
+# ------------------------------------------------------------
 
-```{r}
 experience_sets <- list(
   
   medicaid = c(
@@ -293,11 +352,12 @@ experience_sets <- list(
     no   = "no_unable_vote"
   )
 )
-```
 
-apply experience groups
 
-```{r}
+# ------------------------------------------------------------
+# Apply coding to every experience family
+# ------------------------------------------------------------
+
 for (experience in names(experience_sets)) {
   
   vars <- experience_sets[[experience]]
@@ -311,8 +371,8 @@ for (experience in names(experience_sets)) {
   )
 }
 
-
 ```
+
 
 ### C. Ration, Hardship Block
 
