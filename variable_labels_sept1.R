@@ -379,13 +379,11 @@ ration_labels <- c(
 )
 
 experience_buffet <- c(
-  "tanf",
-  "snap",
-  "uninsured",
-  "unionmember",
-  "on_medicaid",
-  "unemployed",
-  "immigrated"
+  "on_medicaid_bin",
+  "tanf_bin",
+  "snap_bin",
+  "unemployed_bin",
+  "uninsured_bin"
   )
 
 

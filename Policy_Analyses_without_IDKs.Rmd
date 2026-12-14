@@ -50,13 +50,13 @@ source("variable_labels_sept1.R")
 
 Note on samples --
 
-Pre Nov 10, this used sample_all \> sample \> sample_dk \> sample_no_dk
+Pre Nov 10, this used sample_all \> sample \> sample_dk \> sample_all
 
 In Sample, as in prev analyses policy variables have "don't know/no answer" coded as a middle value (2.5 or 2).
 
 Sample_dk has new ambivalence DK variables (ie dk_free_calls) indicate whether a respondent gave a policy "dunno." - Can use this for analysis of ambivalence, or can use below
 
-sample_no_dk changes the policy variables so that "dunno" is now an NA. It also has the IDk indicator variables. - This (use for analysis of preferences) asks preferences after DK responses have been treated as missing.
+sample_all changes the policy variables so that "dunno" is now an NA. It also has the IDk indicator variables. - This (use for analysis of preferences) asks preferences after DK responses have been treated as missing.
 
 POST-Nov 10:
 
@@ -113,7 +113,7 @@ Confirm Counts
 
 ```{r}
 nrow(sample)
-table(sample)
+#table(sample)
 
 sample %>%
   group_by(impact) %>%
@@ -268,7 +268,7 @@ sample %>%
 ### FIRE x Race
 
 ```{r}
-sample_no_dk %>%
+sample %>%
   dplyr::count(
    White,
      Black,
@@ -400,7 +400,7 @@ for (wave_name in fire_wave_order) {
     model_name <- paste0("m_", dv)
 
     model_list[[model_name]] <- make_fire_model(
-      df = sample_no_dk,
+      df = sample,
       dv = dv,
       ivs = demo_controls,
       controls = fire_control_waves[[wave_name]]
@@ -644,7 +644,7 @@ Before controlling for party or political ideology: - coded 0 to 3 (0 is least a
 
 ```{r}
 
-table(sample_no_dk$fire_privilege)
+table(sample$fire_privilege)
 
 mod <- fire_dummies_waves[["nocontrol"]][["m_fire_privilege"]]
 
@@ -669,7 +669,7 @@ library(ggplot2)
 library(dplyr)
 library(tidyr)
 
-sample_no_dk %>%
+sample %>%
   dplyr::select(fire_privilege, White, Black, Hisp_Latino, AllOthers) %>%
 
   pivot_longer(
@@ -701,7 +701,7 @@ sample_no_dk %>%
 
 ```{r}
 
-wp_experience <- lm(fire_privilege ~ incarc + Republican, data = sample_no_dk)
+wp_experience <- lm(fire_privilege ~ incarc + Republican, data = sample)
 
 summary(wp_experience)
 
@@ -710,7 +710,7 @@ summary(wp_experience)
 ```{r}
 # rare 
 
-sample_no_dk %>%
+sample %>%
   dplyr::select(fire_rare, White, Black, Hisp_Latino, AllOthers) %>%
 
   pivot_longer(
@@ -752,7 +752,7 @@ summary(
 
 ```{r}
 
-sample_no_dk %>%
+sample %>%
   dplyr::select(fire_angry, White, Black, Hisp_Latino, AllOthers) %>%
 
   pivot_longer(
@@ -788,15 +788,15 @@ First, I just want to know the distribution of answers here. If virtually every 
 
 ```{r}
 
-summary(sample_no_dk$fire_fear)
+summary(sample$fire_fear)
 
-summary(sample_no_dk$fire_angry)
+summary(sample$fire_angry)
 
-summary(sample_no_dk$fire_rare)
+summary(sample$fire_rare)
 
-summary(sample_no_dk$fire_privilege)
+summary(sample$fire_privilege)
 
-hist(sample_no_dk$fire_fear)
+hist(sample$fire_fear)
 
 
 # variation by impact?
@@ -854,7 +854,7 @@ Second, I want to know if it varies by race.
 
 ```{r}
 
-sample_no_dk %>%
+sample %>%
   dplyr::select(fire_fear, White, Black, Hisp_Latino, AllOthers) %>%
 
   pivot_longer(
@@ -912,7 +912,7 @@ fire_results_tables
 
 ```
 
-# N. Correlations
+# C. Correlations
 
 Across all policy variables
 
@@ -1288,7 +1288,7 @@ for (wave_name in names(control_waves)) {#calls list of waves in control waves
 
       # NOW, actually telling it to run and store the regressions
       model_list[[model_name]] <- make_policy_model(
-        df = sample_no_dk,
+        df = sample,
         dv = dv, 
         iv = iv,
         controls = control_waves[[wave_name]]
@@ -2155,7 +2155,7 @@ cat(
 
 # III. Analysis: Ambivalence
 
-Can use either sample_no_dk or sample_dk for this.
+Can use either sample or sample_dk for this.
 
 ## A. Name waves
 
@@ -2314,7 +2314,7 @@ Logistic regression might be better. - it models a transformation of the probabi
 
 m_freecalls_1 <- glm(
   dk_free_calls ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2361,7 +2361,7 @@ Respondents with carceral/victimization impact were substantially less likely to
 
 m_freecalls_2 <- glm(
   dk_free_calls ~ impact + Black + Hisp_Latino + AllOthers + gender,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2395,7 +2395,7 @@ Model 2: That relationship remains essentially intact after introducing the four
 
 m_ed_funds_1 <- glm(
   dk_ed_funds ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2414,7 +2414,7 @@ Interpretation -
 
 m_alt_sentencing_1 <- glm(
   dk_alt_sentencing ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2433,7 +2433,7 @@ Interpretation -
 
 m_min_wage_1 <- glm(
   dk_min_wage ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2452,7 +2452,7 @@ Interpretation -
 
 m_rr_1 <- glm(
   dk_post_felony_vote_rev ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2471,7 +2471,7 @@ Interpretation -
 
 m_jailvote_1 <- glm(
   dk_jail_access_rev ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2487,7 +2487,7 @@ exp(coef(m_jailvote_1))
 
 m_dpen_1 <- glm(
   dk_dpen_rev ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2503,7 +2503,7 @@ exp(coef(m_dpen_1))
 
 m_lwop_1 <- glm(
   dk_lwop_rev ~ impact,
-  data = sample_no_dk,
+  data = sample,
   family = binomial(link = "logit")
 )
 
@@ -2523,16 +2523,16 @@ exp(coef(m_lwop_1))
 
 ```{r}
 
-names(sample_no_dk)
+names(sample)
 
-m_trust = lm(gov_attn ~ impact, data = sample_no_dk)
+m_trust = lm(gov_attn ~ impact, data = sample)
 
 summary(m_trust)
 ```
 
 ```{r}
 
-m_trust_demo = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender, data = sample_no_dk)
+m_trust_demo = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender, data = sample)
 
 summary(m_trust_demo)
 
@@ -2540,7 +2540,7 @@ summary(m_trust_demo)
 
 ```{r}
 
-m_trust_pid = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample_no_dk)
+m_trust_pid = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample)
 
 summary(m_trust_pid)
 
@@ -2548,7 +2548,7 @@ summary(m_trust_pid)
 
 ```{r}
 
-m_trust_pid_ideo = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample_no_dk)
+m_trust_pid_ideo = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample)
 
 summary(m_trust_pid_ideo)
 
@@ -2556,7 +2556,7 @@ summary(m_trust_pid_ideo)
 
 ```{r}
 
-m_trust_pid_ideo_rr = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample_no_dk)
+m_trust_pid_ideo_rr = lm(gov_attn ~ impact + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample)
 
 summary(m_trust_pid_ideo_rr)
 
@@ -2566,16 +2566,16 @@ summary(m_trust_pid_ideo_rr)
 
 ```{r}
 
-names(sample_no_dk)
+names(sample)
 
-m_trust = lm(gov_attn ~ incarc, data = sample_no_dk)
+m_trust = lm(gov_attn ~ incarc, data = sample)
 
 summary(m_trust)
 ```
 
 ```{r}
 
-m_trust_demo = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender, data = sample_no_dk)
+m_trust_demo = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender, data = sample)
 
 summary(m_trust_demo)
 
@@ -2583,7 +2583,7 @@ summary(m_trust_demo)
 
 ```{r}
 
-m_trust_pid = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample_no_dk)
+m_trust_pid = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample)
 
 summary(m_trust_pid)
 
@@ -2591,7 +2591,7 @@ summary(m_trust_pid)
 
 ```{r}
 
-m_trust_pid_ideo = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample_no_dk)
+m_trust_pid_ideo = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample)
 
 summary(m_trust_pid_ideo)
 
@@ -2599,7 +2599,7 @@ summary(m_trust_pid_ideo)
 
 ```{r}
 
-m_trust_pid_ideo_rr = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample_no_dk)
+m_trust_pid_ideo_rr = lm(gov_attn ~ incarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample)
 
 summary(m_trust_pid_ideo_rr)
 
@@ -2611,14 +2611,14 @@ summary(m_trust_pid_ideo_rr)
 
 
 
-m_trust = lm(gov_attn ~ knowincarc, data = sample_no_dk)
+m_trust = lm(gov_attn ~ knowincarc, data = sample)
 
 summary(m_trust)
 ```
 
 ```{r}
 
-m_trust_demo = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender, data = sample_no_dk)
+m_trust_demo = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender, data = sample)
 
 summary(m_trust_demo)
 
@@ -2626,7 +2626,7 @@ summary(m_trust_demo)
 
 ```{r}
 
-m_trust_pid = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample_no_dk)
+m_trust_pid = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample)
 
 summary(m_trust_pid)
 
@@ -2634,7 +2634,7 @@ summary(m_trust_pid)
 
 ```{r}
 
-m_trust_pid_ideo = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample_no_dk)
+m_trust_pid_ideo = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample)
 
 summary(m_trust_pid_ideo)
 
@@ -2642,7 +2642,7 @@ summary(m_trust_pid_ideo)
 
 ```{r}
 
-m_trust_pid_ideo_rr = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample_no_dk)
+m_trust_pid_ideo_rr = lm(gov_attn ~ knowincarc + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample)
 
 summary(m_trust_pid_ideo_rr)
 
@@ -2654,14 +2654,14 @@ summary(m_trust_pid_ideo_rr)
 
 
 
-m_trust = lm(gov_attn ~ vict, data = sample_no_dk)
+m_trust = lm(gov_attn ~ vict, data = sample)
 
 summary(m_trust)
 ```
 
 ```{r}
 
-m_trust_demo = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender, data = sample_no_dk)
+m_trust_demo = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender, data = sample)
 
 summary(m_trust_demo)
 
@@ -2669,7 +2669,7 @@ summary(m_trust_demo)
 
 ```{r}
 
-m_trust_pid = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample_no_dk)
+m_trust_pid = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat, data = sample)
 
 summary(m_trust_pid)
 
@@ -2677,7 +2677,7 @@ summary(m_trust_pid)
 
 ```{r}
 
-m_trust_pid_ideo = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample_no_dk)
+m_trust_pid_ideo = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology, data = sample)
 
 summary(m_trust_pid_ideo)
 
@@ -2685,7 +2685,7 @@ summary(m_trust_pid_ideo)
 
 ```{r}
 
-m_trust_pid_ideo_rr = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample_no_dk)
+m_trust_pid_ideo_rr = lm(gov_attn ~ vict + Black + Hisp_Latino + AllOthers + gender + Republican + Democrat + fiscal_ideology + social_ideology + fire_rare, data = sample)
 
 summary(m_trust_pid_ideo_rr)
 
@@ -2695,22 +2695,22 @@ Victins -- with pid controls only more likely to report angry racism exists (tha
 
 ```{r}
 
-mabc = lm(fire_angry ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc = lm(fire_angry ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc)
 
 
-mabc1 = lm(fire_rare ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc1 = lm(fire_rare ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc1)
 
 
-mabc2 = lm(fire_privilege ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc2 = lm(fire_privilege ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc2)
 
 
-mabc3 = lm(fire_fear ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc3 = lm(fire_fear ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc3)
 
@@ -2719,28 +2719,28 @@ summary(mabc3)
 
 ```{r}
 
-mabc4 = lm(lwop_rev ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc4 = lm(lwop_rev ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc4)
 
 
-mabc5 = lm(dpen_rev ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc5 = lm(dpen_rev ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc5)
 
 
-mabc6 = lm(min_wage ~ vict + Republican + Democrat + White, data = sample_no_dk)
+mabc6 = lm(min_wage ~ vict + Republican + Democrat + White, data = sample)
 
 summary(mabc6)
 
 
-mabc7 = lm(free_calls ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc7 = lm(free_calls ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc7)
 
 
 
-mabc8 = lm(alt_sentencing ~ vict + Republican + Democrat, data = sample_no_dk)
+mabc8 = lm(alt_sentencing ~ vict + Republican + Democrat, data = sample)
 
 summary(mabc8)
 

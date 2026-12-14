@@ -2406,6 +2406,129 @@ ggsave(
 ```
 
 
+#### table for appendix
+
+```{r}
+# ============================================================
+# APPENDIX TABLE:
+# Economic experiences by carceral-impact category
+#
+# Corresponds directly to figures showing:
+# P(Economic experience | Carceral impact category)
+#
+# Each cell reports:
+# percentage reporting experience (n yes / n answered)
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. Prepare table
+# ------------------------------------------------------------
+
+economic_appendix_table <- economic_by_impact_category %>%
+
+  mutate(
+    # Format each cell:
+    # 73.8% (288/390)
+    cell = sprintf(
+      "%.1f%% (%d/%d)",
+      percent,
+      n_yes,
+      n_answered
+    )
+  ) %>%
+
+  select(
+    measure,
+    impact_type,
+    cell
+  ) %>%
+
+  pivot_wider(
+    names_from = impact_type,
+    values_from = cell
+  ) %>%
+
+  # Preserve desired order of economic measures
+  mutate(
+    measure = factor(
+      measure,
+      levels = c(
+        "SNAP",
+        "TANF",
+        "Medicaid",
+        "Unemployed",
+        "Uninsured"
+      )
+    )
+  ) %>%
+
+  arrange(measure) %>%
+
+  rename(
+    Measure = measure,
+    `Direct` = Direct,
+    `Proximal` = Proximal,
+    `Victim` = Victim,
+    `Any Impact` = `Any Impact`,
+    `No Impact` = `No Impact`
+  )
+
+economic_appendix_table
+```
+
+```{r}
+# ------------------------------------------------------------
+# 2. Produce publication-style table
+# ------------------------------------------------------------
+
+economic_appendix_latex <- economic_appendix_table %>%
+
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    caption = paste0(
+      "Economic Insecurity and Means-Tested Program Participation ",
+      "by Carceral Impact"
+    ),
+    col.names = c(
+      "Measure",
+      "Direct",
+      "Proximal",
+      "Victim",
+      "Any Impact",
+      "No Impact"
+    ),
+    align = c("l", "c", "c", "c", "c", "c")
+  ) %>%
+
+  kableExtra::kable_styling(
+    latex_options = "hold_position",
+    full_width = FALSE,
+    position = "center"
+  ) %>%
+
+  kableExtra::footnote(
+    general = paste0(
+      "Cells report the percentage of respondents within each carceral-impact ",
+      "category reporting the economic experience, with the number reporting ",
+      "the experience and the number answering the item in parentheses (n/N). ",
+      "Direct, proximal, and victimization categories are not mutually exclusive. ",
+      "Any Impact includes respondents reporting at least one direct, proximal, ",
+      "or victimization experience; No Impact includes respondents reporting none. ",
+      "Percentages are calculated among respondents with nonmissing responses ",
+      "to each economic-experience item."
+    ),
+    general_title = "Notes: ",
+    footnote_as_chunk = TRUE
+  )
+
+writeLines(
+  as.character(economic_appendix_latex),
+  "tables/economic_appendix_table.tex"
+)
+
+```
 
 
 # FIRE

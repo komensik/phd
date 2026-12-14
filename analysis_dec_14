@@ -1,0 +1,1067 @@
+I'm trying to make sure my analysis code runs correctly. I'm going to attach a text
+file with more information and a long script of code. 
+
+The first thing I'm unsure of is if this code is still accurate, given that now 
+the policy variables have excluded the responses of "no opinion/idk" and
+instead have corresponding indicator variables for uncertainty for each policy.
+Those variables are the same name as the policy. I also preserve versions of
+the variables with the uncertainty coded as a middle variable. It used to be
+that the policy variables were only those that had uncertain responses coded as
+a middle value.
+
+I'm not sure what I will ultimately report. I originally mainly
+provided reports for preferences on policies grouped into help versus
+punitive oriented policies. It is true that there's a negaitve correlation
+between the punitive policies and the help policies, but it's not 
+that big. 
+
+This analyisis file uses variable_labels_sept1.R. 
+
+It pulls 
+
+sample_all <- read_csv("data/cleaned_control_data.csv") #sample that drops 
+observations with missing controls
+
+It is n = 1600. 
+
+The policy variables have excluded the responses of "no opinion/idk" and
+instead have corresponding indicator variables for uncertainty for each policy.
+Those variables are the same name as the policy. I also preserve versions of
+the variables with the uncertainty coded as a middle variable.
+
+Right now, these are the variables in object sample:
+
+[1] "impact"                  "incarc"                  "knowincarc"              "vict"                    "min_wage"               
+ [6] "free_calls"              "ed_funds"                "alt_sentencing"          "prisonhelp"              "prisonpen"              
+[11] "post_felony_vote_rev"    "jail_access_rev"         "dpen_rev"                "lwop_rev"                "local_police"           
+[16] "no_strangle"             "police_tracker"          "police_training"         "charge_police"           "d_incppl_pris_abc"      
+[21] "d_crim_abc"              "d_incwomen_abc"          "gov_attn"                "vote2020"                "willvote"               
+[26] "vote_plan"               "White"                   "Black"                   "Hisp_Latino"             "Asian_Am"               
+[31] "Native_Am"               "OtherRace"               "AllOthers"               "gender"                  "Republican"             
+[36] "Democrat"                "fiscal_ideology"         "social_ideology"         "d_welfare_tanf_abc"      "d_fstamps_snap_abc"     
+[41] "d_medicaid_abc"          "d_medicare_abc"          "d_unemployed_abc"        "d_poorfam_abc"           "d_homeless_abc"         
+[46] "d_immigrants_abc"        "d_unauth_undoc_abc"      "fire_rare"               "fire_privilege"          "fire_angry"             
+[51] "fire_fear"               "ration_scripts"          "ration_food"             "tanf"                    "snap"                   
+[56] "uninsured"               "unionmember"             "on_medicaid"             "unemployed"              "immigrated"             
+[61] "dk_post_felony_vote_rev" "dk_jail_access_rev"      "dk_min_wage"             "dk_free_calls"           "dk_ed_funds"            
+[66] "dk_alt_sentencing"       "dk_dpen_rev"             "dk_lwop_rev"             "dk_total_all"            "dk_total_incar_vote"    
+[71] "dk_total_q25_help"       "dk_total_punish"         "dk_answered_all"         "dk_answered_incar_vote"  "dk_answered_q25_help"   
+[76] "dk_answered_punish"      "dk_prop_all"             "dk_prop_incar_vote"      "dk_prop_q25_help"        "dk_prop_punish"         
+[81] "state"                   "county"                 
+
+Skipping correlations for now, this is the code I run to look at outcomes of 
+preferences:
+
+# II. Analysis: Preferences
+
+## A. Name waves
+
+Each wave is controls, so first group controls (tho these should already/eventually be clear in variable labels R file)
+
+```{r}
+demo_controls <- c(
+  "Black", "Hisp_Latino", "AllOthers", "gender"
+)
+
+demo_controls_labels <- c(
+  Black = "Black",
+  Hisp_Latino    = "Hispanic/Latino", 
+  AllOthers = "Other RID",
+  gender = "Men"
+)
+
+
+party_controls <- c(
+  "Republican",
+  "Democrat"
+)
+
+party_controls_labels <- c(
+  Republican = "Republican",
+  Democrat = "Democrat"
+)
+
+
+party_ideo_controls <- c(
+  "Republican",
+  "Democrat",
+  "fiscal_ideology",
+  "social_ideology"
+)
+
+party_ideo_controls_labels <- c(
+  # pid_3 = "Party ID",
+  Republican = "Republican",
+  Democrat = "Democrat",
+  fiscal_ideology = "Fiscal ideology",
+  social_ideology = "Social ideology"
+)
+
+fire_controls <- c(
+  "fire_rare",
+  "fire_privilege",
+  "fire_angry",
+  "fire_fear"
+)
+
+fire_controls_labels <- c(
+  fire_rare = "Racism rare",
+  fire_privilege = "White privilege",
+  fire_angry = "Angry about racism",
+  fire_fear = "Fear other races"
+)
+
+control_waves <- list(
+  nocontrol = character(0),
+  demo = demo_controls,
+  demo_party = c(demo_controls, party_controls),
+  party_ideo = c(demo_controls, party_ideo_controls),
+  full_attitudes = c(demo_controls, party_ideo_controls,
+                     fire_controls)
+)
+
+# , desor_core
+
+
+```
+
+```{r}
+
+wave_order <- c(
+  "nocontrol",
+  "demo",
+  "demo_party",
+  "party_ideo",
+  "full_attitudes"
+)
+
+wave_labels <- c(
+  nocontrol = "No controls",
+  demo = "Demographics",
+  demo_party = "+ Party",
+  party_ideo = "+ Party/Ideology",
+  full_attitudes = "+ Attitudes"
+)
+
+# DV labels already defined in variable_labels_sept1.R through policy_map
+policy_labels <- setNames(
+  policy_map$label,
+  policy_map$var
+)
+
+```
+
+## B. Define model
+
+The waves are waves of a model. So now define that model:
+
+"whenever (later) I give this function a dataset (df), a dependent variable (dv), an independent variable (iv), and some controls (controls), R should:
+
+(a) start with a default of assuming there are no controls, if no controls are given (character (0));
+(b) in the right-hand side (rhs) or the equation, use the supplied iv and supplied controls to make a vector with all vraibles that should appear to the right of \~
+(c) (fml) construct an ordinary regression syntax with the supplied dv on the left of \~, then supplied rhs info and turn it into a signle string (collapse = "+"), and
+(d) treat this as a statistical formula rather than a string (as.formula())
+(e) run the regression
+
+```{r}
+
+make_policy_model <- function(df, dv, iv, controls = character(0)) { #character(0) just means empty character vector so this function works for uncontrolled model then for controlled model
+  rhs <- c(iv, controls)
+  fml <- as.formula(paste(dv, "~", paste(rhs, collapse = " + ")))
+  lm(fml, data = df)
+}
+
+
+```
+
+Create bucket to store things (policy_dummies_waves)
+
+```{r}
+# When I run the models it will produce stuff, so first I need to create buckets to put the models: 
+policy_dummies_waves <- list() #this is actually now main model generating loop
+
+```
+
+Created bucket to store things (policy_dummies_waves), and created the basic model structure (make_policy_model), now explain how to fill bucket.
+
+How to fill the things: with waves of models that loop through the DVs and iteratively add controls for each DV, generating 4 substantive comparisons right now: 1. impact versus non impact 2. incarc versus non impact 3. knowincarc versus non impact 4. victimized vs non impact
+
+```{r}
+
+# Now I am saying how I will fill the buckets: 
+
+for (wave_name in names(control_waves)) {#calls list of waves in control waves
+
+  model_list <- list() #fresh model list within each wave
+
+  for (dv in policy_vars) {
+    for (iv in impact_vars) { #loop thru dvs, ivs, labels file gives the 4 ivs; fits 4 models for each outcome
+
+      model_name <- paste0("m_", dv, "_", iv) #ie model using prisonhelp and incarc will be named m_prisonhelp_incarc
+
+      # NOW, actually telling it to run and store the regressions
+      model_list[[model_name]] <- make_policy_model(
+        df = sample,
+        dv = dv, 
+        iv = iv,
+        controls = control_waves[[wave_name]]
+      )
+    }
+  }
+
+  policy_dummies_waves[[wave_name]] <- model_list
+}
+
+```
+
+This should have made something like:
+
+policy_dummies_waves \| \|-- nocontrol \| \|-- m_prisonhelp_impact \| \|-- m_prisonhelp_incarc \| \|-- m_prisonhelp_knowincarc \| \|-- m_prisonhelp_vict \| \|-- ... \| \|-- demo \| \|-- m_prisonhelp_impact \| \|-- m_prisonhelp_incarc \| \|-- ... \| \|-- party_ideo \| \|-- full_attitudes
+
+It is helpful to not need to type out the full (policy_dummies_waves[["nocontrol"]][["m_prisonhelp_incarc"]]).
+
+Making shortcuts/names
+
+```{r}
+
+policy_dummies_models <- policy_dummies_waves[["nocontrol"]]
+
+policy_dummies_demo_models <- policy_dummies_waves[["demo"]]
+
+policy_dummies_demo_party_models <- policy_dummies_waves[["demo_party"]]
+
+policy_dummies_partyideo_models <- policy_dummies_waves[["party_ideo"]]
+
+policy_dummies_full_models <- policy_dummies_waves[["full_attitudes"]]
+
+```
+
+For example "policy_dummies_full_models" shows the list of models with all controls included
+
+```{r}
+
+names(policy_dummies_full_models)
+
+
+```
+
+## C. Run the models?
+
+```{r}
+
+# ------------------------------------------------------------
+# 2. Helpers for extracting and formatting one focal estimate
+# ------------------------------------------------------------
+
+p_to_stars <- function(p) {
+  dplyr::case_when(
+    is.na(p) ~ "",
+    p < .001 ~ "***",
+    p < .01  ~ "**",
+    p < .05  ~ "*",
+    TRUE     ~ ""
+  )
+}
+
+fmt_num <- function(x, digits = 3) {
+  ifelse(
+    is.na(x),
+    "",
+    sprintf(paste0("%.", digits, "f"), x)
+  )
+}
+
+
+extract_policy_wave_stats <- function(
+    dv_name,
+    iv_name,
+    wave_name,
+    model_waves = policy_dummies_waves,
+    robust = TRUE
+) {
+
+  # Model names follow the naming system created in your main loop:
+  # e.g. m_prisonhelp_incarc
+  model_name <- paste0("m_", dv_name, "_", iv_name)
+
+  # Check that requested wave exists
+  if (!wave_name %in% names(model_waves)) {
+    stop("Wave not found: ", wave_name)
+  }
+
+  # Pull that wave's model list
+  model_list <- model_waves[[wave_name]]
+
+  # Check that requested model exists
+  if (!model_name %in% names(model_list)) {
+    stop(
+      "Model not found in wave '",
+      wave_name,
+      "': ",
+      model_name
+    )
+  }
+
+  # Pull the actual lm object
+  mod <- model_list[[model_name]]
+
+  # Extract coefficient information
+  if (robust) {
+
+    ct <- lmtest::coeftest(
+      mod,
+      vcov. = sandwich::vcovHC(mod, type = "HC1")
+    )
+
+    coef_table <- data.frame(
+      term = rownames(ct),
+      estimate = ct[, 1],
+      std.error = ct[, 2],
+      p.value = ct[, 4],
+      row.names = NULL
+    )
+
+  } else {
+
+    sm <- summary(mod)$coefficients
+
+    coef_table <- data.frame(
+      term = rownames(sm),
+      estimate = sm[, 1],
+      std.error = sm[, 2],
+      p.value = sm[, 4],
+      row.names = NULL
+    )
+  }
+
+  # The focal coefficient should have the same name as the IV:
+  # impact, incarc, knowincarc, or vict
+  if (!iv_name %in% coef_table$term) {
+    stop(
+      "Term '",
+      iv_name,
+      "' not found in model ",
+      model_name
+    )
+  }
+
+  focal_row <- coef_table[
+    coef_table$term == iv_name,
+  ]
+
+  # Return one tidy row
+  tibble::tibble(
+    dv = dv_name,
+    dv_label = policy_labels[[dv_name]],
+    iv = iv_name,
+    iv_label = impact_labels[[iv_name]],
+    wave = wave_name,
+    wave_label = wave_labels[[wave_name]],
+    estimate = focal_row$estimate,
+    std.error = focal_row$std.error,
+    p.value = focal_row$p.value,
+    n = stats::nobs(mod),
+    r2 = summary(mod)$r.squared
+  )
+}
+
+```
+
+```{r}
+# ------------------------------------------------------------
+# 3. Gather all four IVs x all four waves for one DV
+# ------------------------------------------------------------
+
+make_wave_results_long <- function(
+    dv_name,
+    model_waves = policy_dummies_waves,
+    row_vars = impact_vars,
+    waves = wave_order,
+    robust = TRUE
+) {
+
+  # Confirm requested DV belongs to current policy outcome set
+  if (!dv_name %in% policy_vars) {
+    stop(
+      "DV not found in policy_vars: ",
+      dv_name
+    )
+  }
+
+  rows <- lapply(row_vars, function(iv_name) {
+
+    wave_rows <- lapply(waves, function(wave_name) {
+
+      extract_policy_wave_stats(
+        dv_name = dv_name,
+        iv_name = iv_name,
+        wave_name = wave_name,
+        model_waves = model_waves,
+        robust = robust
+      )
+    })
+
+    dplyr::bind_rows(wave_rows)
+  })
+
+  dplyr::bind_rows(rows) %>%
+    dplyr::mutate(
+      iv = factor(
+        iv,
+        levels = row_vars
+      ),
+      wave = factor(
+        wave,
+        levels = waves
+      )
+    )
+}
+```
+
+```{r}
+# ------------------------------------------------------------
+# 4. Build one wide inspection table for one DV
+# ------------------------------------------------------------
+
+make_wave_results_table <- function(
+    dv_name,
+    model_waves = policy_dummies_waves,
+    row_vars = impact_vars,
+    waves = wave_order,
+    robust = TRUE
+) {
+
+  results_long <- make_wave_results_long(
+    dv_name = dv_name,
+    model_waves = model_waves,
+    row_vars = row_vars,
+    waves = waves,
+    robust = robust
+  ) %>%
+    dplyr::mutate(
+
+      # What will eventually appear in each LaTeX table cell
+      result = paste0(
+        fmt_num(estimate, 3),
+        p_to_stars(p.value),
+        " (",
+        fmt_num(std.error, 3),
+        ")"
+      ),
+
+      # Preserve desired display order
+      iv_label = factor(
+        iv_label,
+        levels = unname(impact_labels[row_vars])
+      ),
+
+      wave_label = factor(
+        wave_label,
+        levels = unname(wave_labels[waves])
+      )
+    )
+
+  results_wide <- results_long %>%
+    dplyr::select(
+      iv_label,
+      wave_label,
+      result
+    ) %>%
+    tidyr::pivot_wider(
+      names_from = wave_label,
+      values_from = result
+    ) %>%
+    dplyr::arrange(iv_label) %>%
+    dplyr::rename(
+      `Carceral contact` = iv_label
+    )
+
+  results_wide
+}
+```
+
+# Results:
+
+## Model outputs for 2.5s excluded
+
+```{r}
+# Show the four wave names
+names(policy_dummies_waves)
+
+# Show every model stored in a given wave name (for ex, full-attitudes wave)
+names(policy_dummies_full_models)
+# Demographics + party/ideology + FIRE + core deservingness
+
+
+# No controls
+summary(policy_dummies_models[["m_prisonhelp_incarc"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_prisonhelp_incarc"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_prisonhelp_knowincarc"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_prisonhelp_incarc"]])
+
+# all 
+summary(policy_dummies_full_models[["m_prisonhelp_incarc"]])
+
+```
+
+### min wage
+
+```{r}
+summary(policy_dummies_full_models[["m_min_wage_vict"]])
+
+# impact 
+
+# No controls
+summary(policy_dummies_models[["m_min_wage_impact"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_min_wage_impact"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_min_wage_impact"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_min_wage_impact"]])
+
+# all 
+summary(policy_dummies_full_models[["m_min_wage_impact"]])
+
+# incarc 
+
+# No controls
+summary(policy_dummies_models[["m_min_wage_incarc"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_min_wage_incarc"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_min_wage_incarc"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_min_wage_incarc"]])
+
+# all 
+summary(policy_dummies_full_models[["m_min_wage_incarc"]])
+
+
+# vict
+
+# No controls
+summary(policy_dummies_models[["m_min_wage_vict"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_min_wage_vict"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_min_wage_vict"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_min_wage_vict"]])
+
+# all 
+summary(policy_dummies_full_models[["m_min_wage_vict"]])
+
+```
+
+### prison education
+
+```{r}
+summary(policy_dummies_full_models[["m_ed_funds_vict"]])
+
+# impact 
+
+# No controls
+summary(policy_dummies_models[["m_ed_funds_impact"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_ed_funds_impact"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_ed_funds_impact"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_ed_funds_impact"]])
+
+# all 
+summary(policy_dummies_full_models[["m_ed_funds_impact"]])
+
+# incarc 
+
+# No controls
+summary(policy_dummies_models[["m_ed_funds_incarc"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_ed_funds_incarc"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_ed_funds_incarc"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_ed_funds_incarc"]])
+
+# all 
+summary(policy_dummies_full_models[["m_ed_funds_incarc"]])
+
+
+# vict
+
+# No controls
+summary(policy_dummies_models[["m_ed_funds_vict"]])
+
+# Demographic controls
+summary(policy_dummies_demo_models[["m_ed_funds_vict"]])
+
+# Demographics + party
+summary(policy_dummies_demo_party_models[["m_ed_funds_vict"]])
+
+# Demographics + party/ideology
+summary(policy_dummies_partyideo_models[["m_ed_funds_vict"]])
+
+# all 
+summary(policy_dummies_full_models[["m_ed_funds_vict"]])
+
+```
+
+### Voting Variables
+
+```{r}
+
+summary(policy_dummies_demo_models[["m_post_felony_vote_rev_impact"]])
+
+
+summary(policy_dummies_demo_party_models[["m_post_felony_vote_rev_impact"]])
+
+
+summary(policy_dummies_partyideo_models[["m_post_felony_vote_rev_impact"]])
+
+
+summary(policy_dummies_full_models[["m_post_felony_vote_rev_impact"]])
+
+
+
+```
+
+```{r}
+summary(policy_dummies_full_models[["m_jail_access_rev_impact"]])
+```
+
+```{r}
+
+
+summary(policy_dummies_demo_models[["m_post_felony_vote_rev_vict"]])
+
+
+summary(policy_dummies_demo_party_models[["m_post_felony_vote_rev_vict"]])
+
+
+summary(policy_dummies_partyideo_models[["m_post_felony_vote_rev_vict"]])
+
+
+summary(policy_dummies_full_models[["m_post_felony_vote_rev_vict"]])
+```
+
+```{r}
+
+summary(policy_dummies_demo_models[["m_jail_access_rev_vict"]])
+
+
+summary(policy_dummies_demo_party_models[["m_jail_access_rev_vict"]])
+
+summary(policy_dummies_partyideo_models[["m_jail_access_rev_vict"])
+
+summary(policy_dummies_full_models[["m_jail_access_rev_vict"]])
+```
+
+# Latex
+
+This assumes that analses steps A, B, and C have already run. This "picks up" from the end of C.
+
+## Per DV, 1 4W Table:
+
+```{r}
+# Assumes Steps 1-4 have already run, including:
+#   make_wave_results_long()
+#   fmt_num()
+#   p_to_stars()
+#   wave_order
+#   wave_labels
+#
+# Outcome and comparison labels are already attached by
+# make_wave_results_long(), using policy_labels and impact_labels.
+
+# Step A. Escape plain-text labels for Latex
+
+wave_tex_escape <- function(x) {
+
+  replacements <- c(
+    "\\" = "\\textbackslash{}",
+    "&" = "\\&",
+    "%" = "\\%",
+    "$" = "\\$",
+    "#" = "\\#",
+    "_" = "\\_",
+    "{" = "\\{",
+    "}" = "\\}",
+    "~" = "\\textasciitilde{}",
+    "^" = "\\textasciicircum{}"
+  )
+
+  vapply(as.character(x), function(txt) {
+
+    if (is.na(txt)) {
+      stop("A table label is missing.", call. = FALSE)
+    }
+
+    chars <- strsplit(txt, "", fixed = TRUE)[[1]]
+    positions <- match(chars, names(replacements))
+    replace <- !is.na(positions)
+
+    chars[replace] <- unname(
+      replacements[positions[replace]]
+    )
+
+    paste0(chars, collapse = "")
+
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Step B. What to print
+
+## for each comparison, print: coefficient with SE underneath, N, R-squared
+
+make_wave_latex_table <- function(
+    dv_name,
+    model_waves = policy_dummies_waves,
+    row_vars = impact_vars,
+    waves = wave_order,
+    robust = TRUE,
+    digits = 3
+) {
+
+  if (length(waves) != 4L || anyDuplicated(waves)) {
+    stop(
+      "Supply four distinct model waves.",
+      call. = FALSE
+    )
+  }
+
+  # Use the checked extraction function from Step 3.
+  # This retains unrounded statistics, N, R2, and existing labels.
+  results <- make_wave_results_long(
+    dv_name = dv_name,
+    model_waves = model_waves,
+    row_vars = row_vars,
+    waves = waves,
+    robust = robust
+  )
+
+  results$iv <- as.character(results$iv)
+  results$wave <- as.character(results$wave)
+
+  # Do not silently export missing or duplicated results.
+  if (
+    nrow(results) != length(row_vars) * length(waves) ||
+    anyDuplicated(results[c("iv", "wave")])
+  ) {
+    stop(
+      "Missing or duplicated model results for: ",
+      dv_name,
+      call. = FALSE
+    )
+  }
+
+  numeric_cols <- c(
+    "estimate", "std.error", "p.value", "n", "r2"
+  )
+
+  if (any(!is.finite(as.matrix(results[numeric_cols])))) {
+    stop(
+      "Non-finite model statistics for: ",
+      dv_name,
+      call. = FALSE
+    )
+  }
+
+  # Use the outcome label already obtained from policy_map.
+  dv_label <- unique(as.character(results$dv_label))
+
+  if (
+    length(dv_label) != 1L ||
+    anyNA(dv_label) ||
+    !nzchar(dv_label)
+  ) {
+    stop(
+      "Check the policy_map label for: ",
+      dv_name,
+      call. = FALSE
+    )
+  }
+
+  # Join cells and add the LaTeX end-of-row marker.
+  tex_row <- function(cells) {
+    paste0(paste(cells, collapse = " & "), " \\\\")
+  }
+
+  body_lines <- character(0)
+
+  # Build one comparison block at a time.
+  for (iv_name in row_vars) {
+
+    block <- results[results$iv == iv_name, ]
+
+    # Put the four results in the specified wave order.
+    block <- block[match(waves, block$wave), ]
+
+    if (anyNA(block$wave)) {
+      stop(
+        "A wave is missing for ",
+        dv_name, " / ", iv_name,
+        call. = FALSE
+      )
+    }
+
+    # Use the comparison label supplied through impact_labels.
+    iv_label <- as.character(block$iv_label[1])
+
+    # Round only for display.
+    # Significance stars use the unrounded p-values.
+    cells <- paste0(
+      "\\makecell[c]{",
+      fmt_num(block$estimate, digits),
+      p_to_stars(block$p.value),
+      " \\\\ (",
+      fmt_num(block$std.error, digits),
+      ")}"
+    )
+
+    body_lines <- c(
+      body_lines,
+
+      # Coefficient and SE row
+      tex_row(c(
+        wave_tex_escape(iv_label),
+        cells
+      )),
+
+      # Sample size for each model in this comparison
+      tex_row(c(
+        "\\quad N",
+        formatC(
+          as.integer(block$n),
+          format = "d",
+          big.mark = ","
+        )
+      )),
+
+      # R-squared for each model in this comparison
+      tex_row(c(
+        "\\quad $R^2$",
+        fmt_num(block$r2, digits)
+      )),
+
+      "\\addlinespace"
+    )
+  }
+
+  # Keep the note consistent with the requested SE method.
+  se_note <- if (robust) {
+    "Entries are OLS coefficients with HC1 robust standard errors in parentheses."
+  } else {
+    "Entries are OLS coefficients with conventional OLS standard errors in parentheses."
+  }
+
+  # Reference keys are identifiers, not printed labels:
+  # do not escape underscores here.
+  label_key <- paste0("tab:policy-waves-", dv_name)
+
+  # Assemble the complete table.
+  c(
+    "\\begin{table}[!htbp]",
+    "\\centering",
+    "\\begin{threeparttable}",
+
+    paste0(
+      "\\caption{",
+      wave_tex_escape(paste0("OLS models of ", dv_label)),
+      "}"
+    ),
+
+    paste0("\\label{", label_key, "}"),
+
+    "\\small",
+    "\\setlength{\\tabcolsep}{4pt}",
+    "\\renewcommand{\\arraystretch}{1.12}",
+
+    "\\begin{tabularx}{\\textwidth}{@{}>{\\raggedright\\arraybackslash}p{0.22\\textwidth}*{4}{>{\\centering\\arraybackslash}X}@{}}",
+
+    "\\toprule",
+
+    tex_row(c(
+      "Carceral contact",
+      wave_tex_escape(unname(wave_labels[waves]))
+    )),
+
+    "\\midrule",
+    body_lines,
+    "\\bottomrule",
+    "\\end{tabularx}",
+
+    "\\begin{tablenotes}[flushleft]",
+    "\\footnotesize",
+
+    paste0("\\item ", se_note),
+
+    "\\item Each focal coefficient comes from a separate regression. The reference group reports none of the three focal experiences: personal incarceration, knowing someone incarcerated, or personal victimization. Exposure groups may overlap.",
+
+    "\\item Controls accumulate from left to right: none; demographics; demographics plus party/ideology; then additionally FIRE and core deservingness controls. Control coefficients are not displayed.",
+
+    "\\item N and $R^2$ refer to the model immediately above them. Each model retains its own estimation sample; sample sizes may differ across comparisons and waves.",
+
+    "\\item * $p<0.05$, ** $p<0.01$, *** $p<0.001$.",
+
+    "\\end{tablenotes}",
+    "\\end{threeparttable}",
+    "\\end{table}"
+  )
+}
+
+
+```
+
+## Export the Per DV 1 4W Tables
+
+```{r}
+
+# ------------------------------------------------------------
+# 6A. Generate one table for every DV in policy_vars
+# Uses policy_vars, NOT the narrower results_dvs.
+# ------------------------------------------------------------
+
+# Keep filenames and LaTeX reference keys safe and unique.
+if (
+  length(policy_vars) == 0L ||
+  anyNA(policy_vars) ||
+  anyDuplicated(policy_vars) ||
+  any(!grepl("^[A-Za-z0-9_][A-Za-z0-9_.-]*$", policy_vars))
+) {
+  stop(
+    "policy_vars must contain unique, nonmissing, filename-safe variable names."
+  )
+}
+
+wave_latex_tables <- setNames(
+  lapply(policy_vars, function(dv_name) {
+
+    make_wave_latex_table(
+      dv_name = dv_name,
+      model_waves = policy_dummies_waves,
+      row_vars = impact_vars,
+      waves = wave_order,
+      robust = TRUE
+    )
+
+  }),
+  policy_vars
+)
+
+
+# ------------------------------------------------------------
+# 6B. Write one .tex file per DV
+# ------------------------------------------------------------
+
+wave_table_dir <- file.path("tables", "policy_waves")
+
+dir.create(
+  wave_table_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+if (!dir.exists(wave_table_dir)) {
+  stop("Could not create output folder: ", wave_table_dir)
+}
+
+# Named vector linking each DV to its output filename.
+wave_table_files <- setNames(
+  paste0(policy_vars, "_wave_table.tex"),
+  policy_vars
+)
+
+for (dv_name in policy_vars) {
+
+  writeLines(
+    wave_latex_tables[[dv_name]],
+    con = file.path(
+      wave_table_dir,
+      wave_table_files[[dv_name]]
+    )
+  )
+
+}
+
+
+# ------------------------------------------------------------
+# 6C. Create an Overleaf main document
+#
+# The main file and individual table files belong together
+# in the same folder.
+#
+# Each DV starts on a fresh page, in policy_vars order.
+# ------------------------------------------------------------
+
+input_lines <- unlist(
+  lapply(unname(wave_table_files), function(filename) {
+
+    c(
+      paste0("\\input{", filename, "}"),
+      "\\clearpage"
+    )
+
+  }),
+  use.names = FALSE
+)
+
+master_tex <- c(
+  "\\documentclass[11pt,letterpaper]{article}",
+  "\\usepackage[margin=0.75in]{geometry}",
+  "\\usepackage[T1]{fontenc}",
+  "\\usepackage[utf8]{inputenc}",
+  "\\usepackage{booktabs,tabularx,array,threeparttable,makecell}",
+  "\\begin{document}",
+  input_lines,
+  "\\end{document}"
+)
+
+writeLines(
+  master_tex,
+  con = file.path(
+    wave_table_dir,
+    "all_policy_wave_tables.tex"
+  )
+)
+
+
+# ------------------------------------------------------------
+# 6D. Print the completion status and exact output location
+# ------------------------------------------------------------
+
+cat(
+  "Exported ",
+  length(wave_latex_tables),
+  " four-wave DV tables.\n",
+
+  "Folder: ",
+  normalizePath(wave_table_dir, winslash = "/"),
+  "\n",
+
+  "Overleaf main file: all_policy_wave_tables.tex\n",
+
+  sep = ""
+)
+```
