@@ -863,22 +863,23 @@ filter(combo_counts, n_races >= 2)          # multiracial combos only
 
 
 ```{r}
-
-data_full %>%
-  group_by(state) %>%
-  summarise(
-    n = n(),
-    White = sum(White, na.rm = TRUE), 
-    Black = sum(Black, na.rm = TRUE),
-    Hisp_Latino       = sum(Hisp_Latino, na.rm = TRUE),
-    Asian_Am     = sum(Asian_Am, na.rm = TRUE),
-    Native_am = sum(Native_Am, na.rm = TRUE),
-    OtherRace = sum(OtherRace, na.rm = TRUE)
-  ))
+# 
+# data_full %>%
+#   group_by(state) %>%
+#   summarise(
+#     n = n(),
+#     White = sum(White, na.rm = TRUE), 
+#     Black = sum(Black, na.rm = TRUE),
+#     Hisp_Latino       = sum(Hisp_Latino, na.rm = TRUE),
+#     Asian_Am     = sum(Asian_Am, na.rm = TRUE),
+#     Native_am = sum(Native_Am, na.rm = TRUE),
+#     OtherRace = sum(OtherRace, na.rm = TRUE)
+#   ))
 
 ```
 
 ### Multi-Racial Whites? 
+
 ```{r}
 table(data_full$AllOthers)
 
@@ -890,7 +891,9 @@ data_full %>%
     Hisp_Latino       = sum(Hisp_Latino, na.rm = TRUE),
     AllOthers = sum(AllOthers, na.rm = TRUE)
   )
+
 ```
+
 ```{r}
 
 data_full %>%
@@ -903,6 +906,8 @@ data_full %>%
   )
 
 ```
+
+
 ```{r}
 
 data_full %>%
@@ -1695,293 +1700,614 @@ summary(ration_model)
 
 ## Econ Experiences
 
-First, understand missingness
 ```{r}
+# ============================================================
+# ECONOMIC EXPERIENCES: SAMPLE DESCRIPTION
+# ============================================================
+#
+# IMPORTANT:
+# Use the *_bin variables here.
+#
+# These are ordinary personal-experience measures:
+#   1 = respondent personally reported this experience
+#   0 = respondent answered the grid row but did not report
+#       personally having this experience
+#  NA = no usable response to the grid row
+#
+# Do NOT use snap, tanf, unemployed, etc. here.
+# Those are restricted-reference variables created for
+# comparisons against completely unexposed respondents.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 0. Set up variables and readable labels
+# ------------------------------------------------------------
 
 economic_vars <- c(
-  "snap",
-  "tanf",
-  "on_medicaid",
-  "unemployed",
-  "uninsured"
+  "snap_bin",
+  "tanf_bin",
+  "on_medicaid_bin",
+  "unemployed_bin",
+  "uninsured_bin"
 )
 
-# -----------------------------------------
-# Missingness diagnostics: economic variables
-# -----------------------------------------
+economic_labels <- c(
+  snap_bin        = "SNAP",
+  tanf_bin        = "TANF",
+  on_medicaid_bin = "Medicaid",
+  unemployed_bin  = "Unemployed",
+  uninsured_bin   = "Uninsured"
+)
+```
+
+
+### Check Missingness
+
+```{r}
+# ------------------------------------------------------------
+# A1. Overall missingness by economic item
+# ------------------------------------------------------------
 
 economic_missing_summary <- purrr::map_dfr(
   economic_vars,
   function(var) {
-    
+
     data_full %>%
       summarise(
         variable = var,
+
         total_n = n(),
+
         observed_n = sum(!is.na(.data[[var]])),
+
         missing_n = sum(is.na(.data[[var]])),
-        missing_pct = mean(is.na(.data[[var]])) * 100,
-        
-        yes_n = sum(.data[[var]] == 1, na.rm = TRUE),
-        no_n  = sum(.data[[var]] == 0, na.rm = TRUE),
-        
-        yes_pct_observed =
-          mean(.data[[var]] == 1, na.rm = TRUE) * 100
-      )
-  }
-)
 
-economic_missing_summary
-
-# -----------------------------------------
-# Missingness diagnostics: econ by impact
-# -----------------------------------------
-economic_missing_by_impact <- purrr::map_dfr(
-
-economic_vars,
-  function(var) {
-    
-    data_full %>%
-      filter(impact %in% c(0, 1)) %>%
-      group_by(impact) %>%
-      summarise(
-        variable = var,
-        n = n(),
-        missing_n = sum(is.na(.data[[var]])),
-        missing_pct = mean(is.na(.data[[var]])) * 100,
-        observed_n = sum(!is.na(.data[[var]])),
-        .groups = "drop"
+        missing_pct =
+          100 * mean(is.na(.data[[var]]))
       )
   }
 ) %>%
   mutate(
+    measure = recode(variable, !!!economic_labels)
+  ) %>%
+  select(
+    measure,
+    total_n,
+    observed_n,
+    missing_n,
+    missing_pct
+  )
+
+economic_missing_summary
+```
+```{r}
+# ------------------------------------------------------------
+# A2. Missingness by carceral impact status
+#
+# Question:
+# Is item nonresponse more common among impacted respondents?
+# ------------------------------------------------------------
+
+economic_missing_by_impact <- purrr::map_dfr(
+  economic_vars,
+  function(var) {
+
+    data_full %>%
+      filter(impact %in% c(0, 1)) %>%
+      group_by(impact) %>%
+
+      summarise(
+        variable = var,
+
+        n_group = n(),
+
+        observed_n =
+          sum(!is.na(.data[[var]])),
+
+        missing_n =
+          sum(is.na(.data[[var]])),
+
+        missing_pct =
+          100 * mean(is.na(.data[[var]])),
+
+        .groups = "drop"
+      )
+  }
+) %>%
+
+  mutate(
+    measure = recode(variable, !!!economic_labels),
+
     impact_group = case_when(
       impact == 1 ~ "Any Impact",
       impact == 0 ~ "No Impact"
     )
+  ) %>%
+
+  select(
+    measure,
+    impact_group,
+    n_group,
+    observed_n,
+    missing_n,
+    missing_pct
   )
 
 economic_missing_by_impact
-
 ```
 
 
 
-
-
-```{r}
-"uninsured" %in% names(data_full)
-
-names(data_full)
-table(data_full$tanf)
-
-table(data_full$snap)
-
-table(data_full$uninsured)
-
-# table(data_full$unionmember)
-
-table(data_full$on_medicaid)
-
-
-data_full%>%
-  summarise(
-    n = n(),
-    total = 1600,
-    tanf = sum(tanf, na.rm = TRUE),
-    tanf_pct = ((tanf/total)*100),
-    snap = sum(snap, na.rm = TRUE),
-    snap_pct = ((snap/total)*100),
-    uninsured = sum(uninsured, na.rm = TRUE),
-    uninsured_pct = ((uninsured/total)*100),
-    unionmember = sum(unionmember, na.rm = TRUE),
-    union_pct = ((unionmember/total)*100),
-    on_medicaid = sum(on_medicaid, na.rm = TRUE),
-    medicaid_pct = ((on_medicaid/total)*100),
-    unemployed = sum(unemployed, na.rm = TRUE),
-    unemployed_pct = ((unemployed/total)*100)
-  )
-
-data_full%>%
-       group_by(impact)%>%
-  summarise(
-    n = n(),
-    
-    total = 1600,
-    
-    tanf_n = sum(tanf, na.rm = TRUE),
-    
-    snap_n = sum(snap, na.rm = TRUE),
-   
-    uninsured_n = sum(uninsured, na.rm = TRUE),
-  
-    on_medicaid_n = sum(on_medicaid, na.rm = TRUE),
-    
-    unemployed_n = sum(unemployed, na.rm = TRUE)
-    
-  )
-
-```
+missingness is low!
 
 ```{r}
-data_full%>%
-       group_by(incarc)%>%
-  summarise(
-    n = n(),
-    
-    total = 1600,
-    
-    tanf = sum(tanf, na.rm = TRUE),
-    
-    snap = sum(snap, na.rm = TRUE),
-   
-    uninsured = sum(uninsured, na.rm = TRUE),
-  
-    on_medicaid = sum(on_medicaid, na.rm = TRUE),
-    
-    unemployed = sum(unemployed, na.rm = TRUE)
-    
-  )
-```
+# ------------------------------------------------------------
+# A3. Number of economic items missing per respondent
+#
+# Useful for seeing whether nonresponse clusters within people.
+# ------------------------------------------------------------
 
-```{r}
-data_full%>%
-       group_by(tanf)%>%
-  summarise(
-    n = n(),
-    
-    impact_tanf = sum(impact, na.rm = TRUE),
-    
-    incarc_tanf = sum(incarc, na.rm = TRUE),
-   
-    ki_tanf = sum(knowincarc, na.rm = TRUE),
-    
-    vict_tanf = sum(vict, na.rm = TRUE)
-    
-  )
-```
-
-```{r}
-tanf_race <- lm(tanf ~ White + Black + Hisp_Latino + AllOthers, data = data_full)
-
-summary(tanf_race)
-```
-
-
-
-```{r}
-data_full%>%
-       group_by(snap)%>%
-  summarise(
-    n = n(),
-    
-    impact_snap = sum(impact, na.rm = TRUE),
-    
-    incarc_snap = sum(incarc, na.rm = TRUE),
-   
-    ki_snap = sum(knowincarc, na.rm = TRUE),
-    
-    vict_snap = sum(vict, na.rm = TRUE)
-    
-  )
-```
-
-```{r}
-
-snap_race <- lm(snap ~ White + Black + Hisp_Latino + AllOthers, data = data_full)
-
-summary(snap_race)
-```
-
-
-
-Econ Experiences Across Impact Groups
-
-P(impact | economic experience)
-```{r}
-economic_vars <- c("snap", "tanf", "on_medicaid", "unemployed", "uninsured")
-
-economic_impact_plot <- data_full %>%
-  
-  dplyr::select(all_of(economic_vars), incarc, knowincarc, vict, impact) %>%
-  
-  mutate(across(all_of(economic_vars), as.numeric)) %>%   # avoids type clashes if any are labelled
-  
+economic_missing_pattern <- data_full %>%
   mutate(
-    Direct       = incarc == 1,
-    Proximal     = knowincarc == 1,
-    Victim       = vict == 1,
-    `Any Impact` = impact == 1,
-    `No Impact`  = impact == 0
+    n_econ_missing =
+      rowSums(is.na(across(all_of(economic_vars))))
   ) %>%
-  
+  count(n_econ_missing, name = "n_respondents") %>%
+  mutate(
+    pct_respondents =
+      100 * n_respondents / sum(n_respondents)
+  ) %>%
+  arrange(n_econ_missing)
+
+economic_missing_pattern
+```
+it is people who probably just missed
+
+### distribution in sample overall
+
+```{r}
+# ------------------------------------------------------------
+# B. Overall prevalence of each economic experience
+# ------------------------------------------------------------
+
+economic_sample_summary <- purrr::map_dfr(
+  economic_vars,
+  function(var) {
+
+    data_full %>%
+      summarise(
+        variable = var,
+
+        total_n = n(),
+
+        observed_n =
+          sum(!is.na(.data[[var]])),
+
+        yes_n =
+          sum(.data[[var]] == 1, na.rm = TRUE),
+
+        no_n =
+          sum(.data[[var]] == 0, na.rm = TRUE),
+
+        prevalence =
+          mean(.data[[var]] == 1, na.rm = TRUE),
+
+        prevalence_pct =
+          100 * prevalence
+      )
+  }
+) %>%
+
+  mutate(
+    measure = recode(variable, !!!economic_labels)
+  ) %>%
+
+  select(
+    measure,
+    total_n,
+    observed_n,
+    yes_n,
+    no_n,
+    prevalence_pct
+  )
+
+economic_sample_summary
+```
+### experience within impact groups
+
+```{r}
+# ------------------------------------------------------------
+# C. P(Economic experience | Carceral impact category)
+#
+# Question:
+# Within each carceral-impact group, what proportion reports
+# each economic experience?
+#
+# Direct / Proximal / Victim may overlap.
+# Any Impact and No Impact are mutually exclusive.
+# ------------------------------------------------------------
+
+economic_by_impact_category <- data_full %>%
+
+  # Create clean membership indicators.
+  #
+  # incarc / knowincarc / vict contain structural NAs because
+  # of their restricted-reference coding. For GROUP MEMBERSHIP,
+  # only == 1 means membership; everything else is FALSE.
+  mutate(
+    Direct =
+      coalesce(incarc == 1, FALSE),
+
+    Proximal =
+      coalesce(knowincarc == 1, FALSE),
+
+    Victim =
+      coalesce(vict == 1, FALSE),
+
+    `Any Impact` =
+      impact == 1,
+
+    `No Impact` =
+      impact == 0
+  ) %>%
+
+  select(
+    all_of(economic_vars),
+    Direct,
+    Proximal,
+    Victim,
+    `Any Impact`,
+    `No Impact`
+  ) %>%
+
+  # Make one row per respondent × carceral group.
   pivot_longer(
-    cols = c(Direct, Proximal, Victim, `Any Impact`, `No Impact`),
+    cols = c(
+      Direct,
+      Proximal,
+      Victim,
+      `Any Impact`,
+      `No Impact`
+    ),
     names_to = "impact_type",
     values_to = "in_group"
   ) %>%
-  
-  filter(in_group) %>%            # one row per person per group they're in; drops NAs
-  
+
+  # Keep only respondents who belong to that group.
+  filter(in_group) %>%
+
+  # Then make one row per respondent × economic measure.
   pivot_longer(
     cols = all_of(economic_vars),
     names_to = "variable",
-    values_to = "value"
+    values_to = "econ_value"
   ) %>%
-  
-  group_by(variable, impact_type) %>%
+
+  group_by(
+    variable,
+    impact_type
+  ) %>%
+
   summarise(
-    n_group    = n(),                          # people in the group
-    n_answered = sum(!is.na(value)),           # ...who answered this item
-    n_yes      = sum(value == 1, na.rm = TRUE),
-    proportion = mean(value == 1, na.rm = TRUE),
+    # Total number of people in this carceral group
+    n_group = n(),
+
+    # Number with an observed response to economic item
+    n_answered =
+      sum(!is.na(econ_value)),
+
+    # Number reporting economic experience
+    n_yes =
+      sum(econ_value == 1, na.rm = TRUE),
+
+    # P(economic experience | impact category)
+    proportion =
+      mean(econ_value == 1, na.rm = TRUE),
+
+    percent =
+      100 * proportion,
+
     .groups = "drop"
   ) %>%
-  
+
   mutate(
+    measure =
+      recode(variable, !!!economic_labels),
+
     impact_type = factor(
       impact_type,
-      levels = c("Direct", "Proximal", "Victim", "Any Impact", "No Impact")
+      levels = c(
+        "Direct",
+        "Proximal",
+        "Victim",
+        "Any Impact",
+        "No Impact"
+      )
     )
   ) %>%
-  
-  arrange(variable, impact_type)
 
-print(economic_impact_plot, n = 25)
+  select(
+    measure,
+    impact_type,
+    n_group,
+    n_answered,
+    n_yes,
+    percent
+  ) %>%
+
+  arrange(
+    measure,
+    impact_type
+  )
+
+print(
+  economic_by_impact_category,
+  n = 25
+)
 ```
 
-
-
-
-save P(impact | economic experience) plots
-
 ```{r}
+# ------------------------------------------------------------
+# C2. Any Impact vs No Impact:
+#     absolute and relative differences
+# ------------------------------------------------------------
 
-make_economic_plot <- function(var_name, plot_title) {
+economic_impact_comparison <- economic_by_impact_category %>%
+
+  filter(
+    impact_type %in% c(
+      "Any Impact",
+      "No Impact"
+    )
+  ) %>%
+
+  # Create names that are safe to use as column names
+  mutate(
+    impact_type_clean = case_when(
+      impact_type == "Any Impact" ~ "Any_Impact",
+      impact_type == "No Impact"  ~ "No_Impact"
+    )
+  ) %>%
+
+  select(
+    measure,
+    impact_type_clean,
+    n_yes,
+    percent
+  ) %>%
+
+  pivot_wider(
+    names_from = impact_type_clean,
+    values_from = c(n_yes, percent),
+    names_glue = "{.value}_{impact_type_clean}"
+  ) %>%
+
+  mutate(
+    # Absolute difference in percentage points
+    pp_difference =
+      percent_Any_Impact -
+      percent_No_Impact,
+
+    # Relative prevalence:
+    # e.g. 2 = twice as prevalent among impacted respondents
+    prevalence_ratio =
+      percent_Any_Impact /
+      percent_No_Impact
+  ) %>%
+
+  select(
+    measure,
+
+    n_yes_Any_Impact,
+    n_yes_No_Impact,
+
+    percent_Any_Impact,
+    percent_No_Impact,
+
+    pp_difference,
+    prevalence_ratio
+  )
+
+economic_impact_comparison
+
+```
+
+### CJ experience within econ experience groups
+```{r}
+# ------------------------------------------------------------
+# D. P(Carceral impact category | Economic experience)
+#
+# Question:
+# Among people reporting each economic experience,
+# what proportion fall into each carceral-impact group?
+# ------------------------------------------------------------
+
+impact_by_economic_experience <- data_full %>%
+
+  mutate(
+    Direct =
+      coalesce(incarc == 1, FALSE),
+
+    Proximal =
+      coalesce(knowincarc == 1, FALSE),
+
+    Victim =
+      coalesce(vict == 1, FALSE),
+
+    `Any Impact` =
+      impact == 1,
+
+    `No Impact` =
+      impact == 0
+  ) %>%
+
+  select(
+    all_of(economic_vars),
+    Direct,
+    Proximal,
+    Victim,
+    `Any Impact`,
+    `No Impact`
+  ) %>%
+
+  # One row per respondent × economic measure.
+  pivot_longer(
+    cols = all_of(economic_vars),
+    names_to = "variable",
+    values_to = "econ_value"
+  ) %>%
+
+  # Denominator is now ONLY people who reported
+  # having this economic experience.
+  filter(econ_value == 1) %>%
+
+  # One row per economic-experience respondent ×
+  # carceral-impact category.
+  pivot_longer(
+    cols = c(
+      Direct,
+      Proximal,
+      Victim,
+      `Any Impact`,
+      `No Impact`
+    ),
+    names_to = "impact_type",
+    values_to = "in_group"
+  ) %>%
+
+  group_by(
+    variable,
+    impact_type
+  ) %>%
+
+  summarise(
+    # Total number reporting this economic experience
+    n_economic_group = n(),
+
+    # Number also belonging to this carceral group
+    n_impact =
+      sum(in_group),
+
+    # P(impact category | economic experience)
+    proportion =
+      mean(in_group),
+
+    percent =
+      100 * proportion,
+
+    .groups = "drop"
+  ) %>%
+
+  mutate(
+    measure =
+      recode(variable, !!!economic_labels),
+
+    impact_type = factor(
+      impact_type,
+      levels = c(
+        "Direct",
+        "Proximal",
+        "Victim",
+        "Any Impact",
+        "No Impact"
+      )
+    )
+  ) %>%
+
+  select(
+    measure,
+    impact_type,
+    n_economic_group,
+    n_impact,
+    percent
+  ) %>%
+
+  arrange(
+    measure,
+    impact_type
+  )
+
+print(
+  impact_by_economic_experience,
+  n = 25
+)
+```
+
+### Plots: P(econ | CJ)
+```{r}
+# ============================================================
+# Plots: P(Economic experience | Carceral impact category)
+# ============================================================
+#
+# These plots answer:
+#
+# Within each carceral-impact category, what proportion of
+# respondents report the economic experience?
+#
+# Example:
+# P(SNAP receipt | Direct incarceration)
+#
+# Direct, Proximal, and Victim categories may overlap.
+# Any Impact and No Impact are mutually exclusive.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# Prepare plotting data
+# ------------------------------------------------------------
+
+economic_plot_data <- economic_by_impact_category %>%
+  mutate(
+    # Convert percentage back to a 0-1 proportion for plotting
+    proportion = percent / 100
+  )
+
+
+# ------------------------------------------------------------
+# Plot function
+# ------------------------------------------------------------
+
+make_economic_plot <- function(measure_name, plot_title) {
   
-  economic_impact_plot %>%
-    filter(variable == var_name) %>%
+  economic_plot_data %>%
+    
+    filter(measure == measure_name) %>%
+    
     ggplot(
       aes(
         x = impact_type,
         y = proportion
       )
     ) +
+    
     geom_col() +
+    
     geom_text(
-      aes(label = scales::percent(proportion, accuracy = 0.1)),
+      aes(
+        label = scales::percent(
+          proportion,
+          accuracy = 0.1
+        )
+      ),
       vjust = -0.4
     ) +
+    
     scale_y_continuous(
       labels = scales::percent,
-      limits = c(0, 0.75)
+      limits = c(0, 0.85),
+      breaks = seq(0, 1, by = 0.2)
     ) +
+    
     labs(
       title = plot_title,
+      subtitle = "Economic experience within carceral-impact categories",
       x = NULL,
-      y = "Proportion of Group Reporting Yes"
+      y = "Proportion reporting experience"
     ) +
+    
     theme_minimal() +
+    
     theme(
       axis.text.x = element_text(
         angle = 30,
@@ -1989,51 +2315,57 @@ make_economic_plot <- function(var_name, plot_title) {
       )
     )
 }
+```
+
+```{r}
+# ------------------------------------------------------------
+# Create individual plots
+# ------------------------------------------------------------
 
 plot_snap <- make_economic_plot(
-  "snap",
-  "SNAP Recipients"
+  "SNAP",
+  "SNAP Receipt"
 )
 
 plot_tanf <- make_economic_plot(
-  "tanf",
-  "TANF Recipients"
+  "TANF",
+  "TANF Receipt"
 )
 
 plot_medicaid <- make_economic_plot(
-  "on_medicaid",
-  "Medicaid Recipients"
+  "Medicaid",
+  "Medicaid Receipt"
 )
 
 plot_unemployed <- make_economic_plot(
-  "unemployed",
-  "Unemployed Respondents"
+  "Unemployed",
+  "Recently Unemployed"
 )
 
 plot_uninsured <- make_economic_plot(
-  "uninsured",
-  "Uninsured Respondents"
+  "Uninsured",
+  "Recently Uninsured"
 )
-
 ```
 
 ```{r}
+# ------------------------------------------------------------
+# View plots
+# ------------------------------------------------------------
 
 plot_snap
-plot_uninsured
-plot_medicaid
-plot_uninsured
-
 plot_tanf
-
+plot_medicaid
+plot_unemployed
+plot_uninsured
 ```
-
 ```{r}
+# ------------------------------------------------------------
+# Save figures
+# ------------------------------------------------------------
 
-
-# Save each figure as a PDF
 ggsave(
-  filename = "figures/snap_impact_groups_12_13.pdf",
+  filename = "figures/snap_impact_groups_12_14.pdf",
   plot = plot_snap,
   width = 7,
   height = 5,
@@ -2041,7 +2373,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "figures/tanf_impact_groups_12_13.pdf",
+  filename = "figures/tanf_impact_groups_12_14.pdf",
   plot = plot_tanf,
   width = 7,
   height = 5,
@@ -2049,7 +2381,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "figures/medicaid_impact_groups_12_13.pdf",
+  filename = "figures/medicaid_impact_groups_12_14.pdf",
   plot = plot_medicaid,
   width = 7,
   height = 5,
@@ -2057,7 +2389,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "figures/unemployed_impact_groups_12_13.pdf",
+  filename = "figures/unemployed_impact_groups_12_14.pdf",
   plot = plot_unemployed,
   width = 7,
   height = 5,
@@ -2065,7 +2397,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "figures/uninsured_impact_groups_12_13.pdf",
+  filename = "figures/uninsured_impact_groups_12_14.pdf",
   plot = plot_uninsured,
   width = 7,
   height = 5,
@@ -2074,87 +2406,6 @@ ggsave(
 ```
 
 
-P(Econ Experience | Impact)
-```{r}
-
-economic_vars <- c(
-  "snap",
-  "tanf",
-  "medicaid",
-  "unemployed",
-  "uninsured"
-)
-
-```
-
-First, understand missingness
-
-
-
-```{r}
-economic_by_impact <- purrr::map_dfr(
-  economic_vars,
-  function(var) {
-    
-    data_full %>%
-      filter(impact %in% c(0, 1)) %>%
-      group_by(impact) %>%
-      summarise(
-        variable = var,
-        
-        n_group = n(),
-        n_nonmissing = sum(!is.na(.data[[var]])),
-        n_yes = sum(.data[[var]] == 1, na.rm = TRUE),
-        
-        prop_yes = mean(.data[[var]] == 1, na.rm = TRUE),
-        
-        .groups = "drop"
-      )
-  }
-) %>%
-  mutate(
-    impact_group = case_when(
-      impact == 1 ~ "Any Impact",
-      impact == 0 ~ "No Impact"
-    )
-  )
-
-# economic by impact
-economic_comparison <- economic_by_impact %>%
-  dplyr::select(
-    variable,
-    impact,
-    n_nonmissing,
-    n_yes,
-    prop_yes
-  ) %>%
-  tidyr::pivot_wider(
-    names_from = impact,
-    values_from = c(n_nonmissing, n_yes, prop_yes),
-    names_glue = "{.value}_impact{impact}"
-  ) %>%
-  mutate(
-    pct_impact = 100 * prop_yes_impact1,
-    pct_no_impact = 100 * prop_yes_impact0,
-    
-    pp_difference =
-      100 * (prop_yes_impact1 - prop_yes_impact0),
-    
-    prevalence_ratio =
-      prop_yes_impact1 / prop_yes_impact0
-  ) %>%
-  dplyr::select(
-    variable,
-    n_yes_impact1,
-    n_yes_impact0,
-    pct_impact,
-    pct_no_impact,
-    pp_difference,
-    prevalence_ratio
-  )
-
-view(economic_comparison)
-```
 
 
 # FIRE
