@@ -1,0 +1,70 @@
+\begin{table}[!htbp]
+\centering
+\begin{threeparttable}
+\caption{Prison Education Funding: Any Experience}
+\label{tab:pref_ed_funds_impact}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.03}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+ & (1) & (2) & (3) & (4) & (5) \\
+Controls & None & Demo. & + Party & + Ideology & + FIRE \\
+\midrule
+\textbf{Any experience} & $0.103^{*}$ & $0.087^{}$ & $0.108^{*}$ & $0.139^{**}$ & $0.117^{**}$ \\
+ & $(0.045)$ & $(0.045)$ & $(0.044)$ & $(0.043)$ & $(0.042)$ \\
+\addlinespace[2pt]
+Black &  & $0.136^{*}$ & $0.029^{}$ & $0.092^{}$ & $0.010^{}$ \\
+ &  & $(0.059)$ & $(0.060)$ & $(0.058)$ & $(0.058)$ \\
+\addlinespace[2pt]
+Hispanic/Latino &  & $0.122^{*}$ & $0.090^{}$ & $0.099^{}$ & $0.075^{}$ \\
+ &  & $(0.060)$ & $(0.059)$ & $(0.057)$ & $(0.057)$ \\
+\addlinespace[2pt]
+Other race &  & $-0.032^{}$ & $-0.046^{}$ & $-0.086^{}$ & $-0.093^{}$ \\
+ &  & $(0.076)$ & $(0.074)$ & $(0.070)$ & $(0.068)$ \\
+\addlinespace[2pt]
+Men &  & $-0.146^{***}$ & $-0.127^{**}$ & $-0.095^{*}$ & $-0.061^{}$ \\
+ &  & $(0.044)$ & $(0.043)$ & $(0.042)$ & $(0.041)$ \\
+\addlinespace[2pt]
+Republican &  &  & $-0.285^{***}$ & $0.011^{}$ & $0.041^{}$ \\
+ &  &  & $(0.061)$ & $(0.067)$ & $(0.065)$ \\
+\addlinespace[2pt]
+Democrat &  &  & $0.194^{***}$ & $0.033^{}$ & $-0.014^{}$ \\
+ &  &  & $(0.048)$ & $(0.049)$ & $(0.047)$ \\
+\addlinespace[2pt]
+Fiscal ideology &  &  &  & $-0.002^{}$ & $0.022^{}$ \\
+ &  &  &  & $(0.031)$ & $(0.031)$ \\
+\addlinespace[2pt]
+Social ideology &  &  &  & $-0.189^{***}$ & $-0.139^{***}$ \\
+ &  &  &  & $(0.030)$ & $(0.031)$ \\
+\addlinespace[2pt]
+Racism rare &  &  &  &  & $0.009^{}$ \\
+ &  &  &  &  & $(0.032)$ \\
+\addlinespace[2pt]
+White privilege &  &  &  &  & $0.138^{***}$ \\
+ &  &  &  &  & $(0.028)$ \\
+\addlinespace[2pt]
+Angry about racism &  &  &  &  & $0.145^{***}$ \\
+ &  &  &  &  & $(0.035)$ \\
+\addlinespace[2pt]
+Fear other races &  &  &  &  & $0.116^{***}$ \\
+ &  &  &  &  & $(0.034)$ \\
+\addlinespace[2pt]
+Constant & $3.157^{***}$ & $3.194^{***}$ & $3.193^{***}$ & $3.570^{***}$ & $2.515^{***}$ \\
+ & $(0.028)$ & $(0.039)$ & $(0.049)$ & $(0.060)$ & $(0.143)$ \\
+\addlinespace[2pt]
+\midrule
+Observations & 1,471 & 1,471 & 1,470 & 1,470 & 1,470 \\
+$R^2$ & 0.003 & 0.016 & 0.062 & 0.131 & 0.184 \\
+Adjusted $R^2$ & 0.003 & 0.012 & 0.057 & 0.125 & 0.177 \\
+\bottomrule
+\end{tabular*}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Note.} Entries are OLS coefficients with HC1 robust standard errors in parentheses.
+\item The reference group consists of respondents reporting no personal incarceration, proximal incarceration, or victimization. Experience categories may overlap.
+\item Control specifications are cumulative. Demographic controls include race/ethnicity and gender.
+\item $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
