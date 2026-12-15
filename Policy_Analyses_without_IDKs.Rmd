@@ -1337,7 +1337,7 @@ names(policy_dummies_full_models)
 
 ```
 
-## C. Run the models?
+## C. Get model results
 
 ```{r}
 
@@ -1572,7 +1572,7 @@ make_wave_results_table <- function(
 }
 ```
 
-## D. Results:
+## D. Print Results:
 
 ```{r}
 # Which outcomes?
