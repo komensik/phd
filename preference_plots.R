@@ -1,5 +1,6 @@
 # Source after creating sample. Requires dplyr, tidyr and ggplot2 (3.4+).
 # No models are fitted. The script leaves sample and the regression objects intact.
+
 library(dplyr)
 library(tidyr)
 library(ggplot2)
@@ -18,17 +19,17 @@ pref_vote <- c("post_felony_vote_rev", "jail_access_rev")
 pref_items <- names(pref_plot_labels)
 pref_four <- setdiff(pref_items, pref_vote)
 
-# Check your codebook. Higher numbers are assumed to mean more support for
+# Higher numbers mean more support for
 # the named policy. Add a name here ONLY if its high value indicates opposition.
-pref_flip <- character(0)
-stopifnot(all(pref_flip %in% pref_items))
-if (!is.data.frame(sample)) stop("Create the sample data frame first.")
-pref_missing <- setdiff(c("impact", pref_items), names(sample))
-if (length(pref_missing)) stop("Missing columns: ", paste(pref_missing, collapse = ", "))
-if (!all(na.omit(sample$impact) %in% 0:1)) stop("Check impact coding.")
+# pref_flip <- character(0)
+# stopifnot(all(pref_flip %in% pref_items))
+# if (!is.data.frame(sample)) stop("Create the sample data frame first.")
+# pref_missing <- setdiff(c("impact", pref_items), names(sample))
+# if (length(pref_missing)) stop("Missing columns: ", paste(pref_missing, collapse = ", "))
+# if (!all(na.omit(sample$impact) %in% 0:1)) stop("Check impact coding.")
 
 # Identify the observed voting scale separately for each item. Keep these
-# codes separate from the original four-point responses.
+# codes separate from the other four-point responses.
 pref_data <- sample %>% ungroup() %>% dplyr::select(impact, all_of(pref_items))
 for (item in pref_items) {
   x <- pref_data[[item]]

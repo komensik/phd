@@ -1642,6 +1642,17 @@ pref_long %>%
   print(n = Inf)
 ```
 
+##### Dispersion check
+```{r}
+pref_summary %>%
+  filter(!is.na(sd_1to4)) %>%
+  mutate(
+    support_pct = round(support_pct, 1),
+    sd_1to4 = round(sd_1to4, 3)
+  ) %>%
+  print(n = Inf)
+```
+
 
 
 ### Individual model outputs 
