@@ -1574,8 +1574,6 @@ make_wave_results_table <- function(
 
 ## D. Results:
 
-### Individual model outputs 
-
 ```{r}
 # Which outcomes?
 policy_vars
@@ -1594,6 +1592,9 @@ sum(sapply(policy_dummies_waves, length))
 
 
 ```
+
+### Individual model outputs 
+
 
 ```{r, echo=FALSE, results='asis'}
 
@@ -1819,8 +1820,444 @@ for (dv in print_policies) {
 
 ```
 
+#### For Latex
 
+```{r}
+library(lmtest)
+library(sandwich)
 
+# ------------------------------------------------------------
+# 1. Format significance stars
+# ------------------------------------------------------------
+
+pref_stars <- function(p) {
+  dplyr::case_when(
+    is.na(p) ~ "",
+    p < .001 ~ "***",
+    p < .01  ~ "**",
+    p < .05  ~ "*",
+    TRUE     ~ ""
+  )
+}
+
+# ------------------------------------------------------------
+# 2. Format numbers
+# ------------------------------------------------------------
+
+pref_fmt <- function(x) {
+  ifelse(is.na(x), "", sprintf("%.3f", x))
+}
+
+# ------------------------------------------------------------
+# 3. Extract complete model results using HC1 robust SEs
+# ------------------------------------------------------------
+
+extract_full_pref_model <- function(mod) {
+
+  ct <- lmtest::coeftest(
+    mod,
+    vcov. = sandwich::vcovHC(mod, type = "HC1")
+  )
+
+  data.frame(
+    term = rownames(ct),
+    estimate = ct[, 1],
+    std.error = ct[, 2],
+    p.value = ct[, 4],
+    row.names = NULL
+  )
+
+}
+```
+
+```{r}
+# ------------------------------------------------------------
+# 4. Generate one complete regression table
+# ------------------------------------------------------------
+
+make_full_pref_table <- function(dv, iv) {
+
+  model_name <- paste0("m_", dv, "_", iv)
+
+  # Retrieve all specifications for this DV and IV
+
+  models <- lapply(print_waves, function(wave) {
+
+    mod <- policy_dummies_waves[[wave]][[model_name]]
+
+    if (is.null(mod)) {
+      stop("Missing model: ", model_name, " in ", wave)
+    }
+
+    if (anyNA(coef(mod))) {
+      stop("Aliased coefficients in: ", model_name, " in ", wave)
+    }
+
+    mod
+
+  })
+
+  # Extract results
+
+  results <- lapply(models, extract_full_pref_model)
+
+  # Identify all coefficients appearing in these models
+
+  all_terms <- unique(
+    unlist(lapply(results, function(x) x$term))
+  )
+
+  # Check that all coefficients have labels
+
+  missing_labels <- setdiff(
+    all_terms,
+    names(print_coef_labels)
+  )
+
+  if (length(missing_labels) > 0) {
+    stop(
+      "Missing coefficient labels: ",
+      paste(missing_labels, collapse = ", ")
+    )
+  }
+
+  # Arrange coefficients in desired order
+
+  terms_order <- names(print_coef_labels)[
+    names(print_coef_labels) %in% all_terms
+  ]
+
+  # Helper for creating LaTeX rows
+
+  tex_row <- function(cells) {
+    paste0(
+      paste(cells, collapse = " & "),
+      " \\\\"
+    )
+  }
+
+  # ----------------------------------------------------------
+  # Create coefficient and standard error rows
+  # ----------------------------------------------------------
+
+  body_lines <- character(0)
+
+  for (term_name in terms_order) {
+
+    estimates <- character(0)
+    standard_errors <- character(0)
+
+    for (res in results) {
+
+      row <- res[res$term == term_name, ]
+
+      if (nrow(row) == 0) {
+
+        estimates <- c(estimates, "")
+        standard_errors <- c(standard_errors, "")
+
+      } else {
+
+        estimates <- c(
+          estimates,
+          paste0(
+            "$",
+            pref_fmt(row$estimate),
+            "^{",
+            pref_stars(row$p.value),
+            "}$"
+          )
+        )
+
+        standard_errors <- c(
+          standard_errors,
+          paste0(
+            "$(",
+            pref_fmt(row$std.error),
+            ")$"
+          )
+        )
+
+      }
+    }
+
+    # Bold the focal experience label
+
+    term_label <- print_coef_labels[[term_name]]
+
+    if (term_name == iv) {
+      term_label <- paste0(
+        "\\textbf{",
+        term_label,
+        "}"
+      )
+    }
+
+    body_lines <- c(
+      body_lines,
+
+      tex_row(c(term_label, estimates)),
+
+      tex_row(c("", standard_errors)),
+
+      "\\addlinespace[2pt]"
+    )
+
+  }
+
+  # ----------------------------------------------------------
+  # Model fit statistics
+  # ----------------------------------------------------------
+
+  model_n <- sapply(models, nobs)
+
+  model_r2 <- sapply(
+    models,
+    function(x) summary(x)$r.squared
+  )
+
+  model_adj_r2 <- sapply(
+    models,
+    function(x) summary(x)$adj.r.squared
+  )
+
+  # ----------------------------------------------------------
+  # Column headers
+  # ----------------------------------------------------------
+
+  model_numbers <- paste0(
+    "(",
+    seq_along(models),
+    ")"
+  )
+
+  column_labels <- c(
+    nocontrol = "None",
+    demo = "Demo.",
+    demo_party = "+ Party",
+    party_ideo = "+ Ideology",
+    full_attitudes = "+ FIRE"
+  )
+
+  if (!all(print_waves %in% names(column_labels))) {
+    stop("Missing column labels for control waves.")
+  }
+
+  # ----------------------------------------------------------
+  # Assemble complete LaTeX table
+  # ----------------------------------------------------------
+
+  c(
+
+    "\\begin{table}[!htbp]",
+    "\\centering",
+    "\\begin{threeparttable}",
+
+    paste0(
+      "\\caption{",
+      print_policy_labels[[dv]],
+      ": ",
+      print_experience_labels[[iv]],
+      "}"
+    ),
+
+    paste0(
+      "\\label{tab:pref_",
+      dv,
+      "_",
+      iv,
+      "}"
+    ),
+
+    "\\footnotesize",
+    "\\setlength{\\tabcolsep}{4pt}",
+    "\\renewcommand{\\arraystretch}{1.03}",
+
+    paste0(
+      "\\begin{tabular*}{\\textwidth}",
+      "{@{\\extracolsep{\\fill}}l",
+      paste(rep("c", length(models)), collapse = ""),
+      "@{}}"
+    ),
+
+    "\\toprule",
+
+    tex_row(c("", model_numbers)),
+
+    tex_row(c(
+      "Controls",
+      unname(column_labels[print_waves])
+    )),
+
+    "\\midrule",
+
+    body_lines,
+
+    "\\midrule",
+
+    tex_row(c(
+      "Observations",
+      formatC(model_n, format = "d", big.mark = ",")
+    )),
+
+    tex_row(c(
+      "$R^2$",
+      pref_fmt(model_r2)
+    )),
+
+    tex_row(c(
+      "Adjusted $R^2$",
+      pref_fmt(model_adj_r2)
+    )),
+
+    "\\bottomrule",
+
+    "\\end{tabular*}",
+
+    "\\begin{tablenotes}[flushleft]",
+    "\\footnotesize",
+
+    "\\item \\textit{Note.} Entries are OLS coefficients with HC1 robust standard errors in parentheses.",
+
+    "\\item The reference group consists of respondents reporting no personal incarceration, proximal incarceration, or victimization. Experience categories may overlap.",
+
+    "\\item Control specifications are cumulative. Demographic controls include race/ethnicity and gender.",
+
+    "\\item $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.",
+
+    "\\end{tablenotes}",
+
+    "\\end{threeparttable}",
+    "\\end{table}"
+
+  )
+
+}
+```
+
+```{r}
+# ------------------------------------------------------------
+# 5. Create output directory
+# ------------------------------------------------------------
+
+pref_table_dir <- file.path(
+  "tables",
+  "preference_appendix"
+)
+
+dir.create(
+  pref_table_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+# Store filenames and master document contents
+
+pref_table_files <- character(0)
+
+pref_master_lines <- character(0)
+
+# ------------------------------------------------------------
+# 6. Generate and save all 40 tables
+# ------------------------------------------------------------
+
+for (dv in print_policies) {
+
+  # Create a subsection for each policy
+
+  pref_master_lines <- c(
+    pref_master_lines,
+
+    paste0(
+      "\\subsection{",
+      print_policy_labels[[dv]],
+      "}"
+    ),
+
+    ""
+  )
+
+  for (iv in print_experiences) {
+
+    # Generate table
+
+    table_tex <- make_full_pref_table(
+      dv = dv,
+      iv = iv
+    )
+
+    # Create filename
+
+    filename <- paste0(
+      dv,
+      "_",
+      iv,
+      ".tex"
+    )
+
+    # Save individual table
+
+    writeLines(
+      table_tex,
+      con = file.path(pref_table_dir, filename)
+    )
+
+    # Record filename
+
+    pref_table_files <- c(
+      pref_table_files,
+      filename
+    )
+
+    # Add the table to the master appendix file
+
+    pref_master_lines <- c(
+      pref_master_lines,
+
+      paste0(
+        "\\input{preference_appendix/",
+        filename,
+        "}"
+      ),
+
+      "\\clearpage",
+
+      ""
+    )
+
+  }
+}
+
+# ------------------------------------------------------------
+# 7. Save the master appendix file
+# ------------------------------------------------------------
+
+writeLines(
+  pref_master_lines,
+  con = file.path(
+    pref_table_dir,
+    "all_preference_tables.tex"
+  )
+)
+
+# ------------------------------------------------------------
+# 8. Confirm completion
+# ------------------------------------------------------------
+
+cat(
+  "Exported ",
+  length(pref_table_files),
+  " regression tables.\n",
+
+  "Folder: ",
+  normalizePath(pref_table_dir),
+  "\n",
+
+  "Master file: all_preference_tables.tex\n",
+
+  sep = ""
+)
+```
 
 
 
@@ -2082,7 +2519,24 @@ make_wave_latex_table <- function(
 ```
 
 
+### Impact Model and Visual
 
+Presentation plan:
+
+In text, start by explaining relationship between impact and policy preferences in same order as from uncertainty discussion: death penalty, lwop, alternative sentencing, prison education funding, voting rights restoration, minimum wage, jail voting, no cost calls. 
+
+Reference briefly a table, but primarily a visualization that ideally captures overall support vs opposition for the 4-scale items (all except voting) and the distribution of support/opposition across 4 response categories. This reports without controls included. it seems maybe hard to do this (ie speak to whether impacted responses are more spread out than non impacted responses to prison calls or any other variable) and also demonstrate difference between impacted an non impacted. For now, no controls. 
+
+Then, introduce first wave of controls: non-down-stream explainers.
+-gender, race but include caveat that experiences are racialized -- note that in appendix, I see that Black respondents are more likely to be attentive to structural racism: which itself is a consequence of things like the targeting of Black communities by the carceral state. 
+
+Controlling for race lets us (a) see the association between race and preferences, and (b) look at the average association between impact and policy, holding race fixed. Ditto gender.
+
+Pointing to table
+
+-explain gender is not significant and that 
+
+-party. 
 
 
 ## Export the Per DV 1 4W Tables
