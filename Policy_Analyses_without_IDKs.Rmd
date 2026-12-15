@@ -1593,6 +1593,57 @@ sum(sapply(policy_dummies_waves, length))
 
 ```
 
+### Policy Models by Impact Only
+
+#### Prep Data
+```{r preference-plot-setup, message=FALSE}
+
+source("preference_plots.R")
+
+# Inspect the underlying descriptive statistics
+print(pref_summary, n = Inf)
+
+```
+
+
+
+
+#### Box Plots
+
+```{r preference-boxplots, echo=FALSE, fig.width=9, fig.height=6}
+
+pref_box
+
+```
+
+
+#### Diverging Stacked Bar Plots
+
+```{r preference-stacked-bars, echo=FALSE, fig.width=10, fig.height=8.2}
+
+pref_diverging
+
+```
+Distribution of criminal legal policy preferences by carceral state experience. Percentages are calculated separately for each policy and experience group among respondents expressing a substantive preference. Opposition appears to the left of zero and support to the right. Voting rights restoration and jail voting access elicited binary responses. Percentages at right indicate total support for each policy.
+
+Direction, intensity, dispersion
+
+
+Underlying calculation to the above: 
+```{r}
+pref_long %>%
+  count(policy, group, response) %>%
+  group_by(policy, group) %>%
+  mutate(
+    total = sum(n),
+    pct = round(100 * n / total, 1)
+  ) %>%
+  ungroup() %>%
+  print(n = Inf)
+```
+
+
+
 ### Individual model outputs 
 
 
