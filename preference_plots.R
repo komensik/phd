@@ -21,12 +21,12 @@ pref_four <- setdiff(pref_items, pref_vote)
 
 # Higher numbers mean more support for
 # the named policy. Add a name here ONLY if its high value indicates opposition.
-# pref_flip <- character(0)
-# stopifnot(all(pref_flip %in% pref_items))
-# if (!is.data.frame(sample)) stop("Create the sample data frame first.")
-# pref_missing <- setdiff(c("impact", pref_items), names(sample))
-# if (length(pref_missing)) stop("Missing columns: ", paste(pref_missing, collapse = ", "))
-# if (!all(na.omit(sample$impact) %in% 0:1)) stop("Check impact coding.")
+pref_flip <- character(0)
+stopifnot(all(pref_flip %in% pref_items))
+if (!is.data.frame(sample)) stop("Create the sample data frame first.")
+pref_missing <- setdiff(c("impact", pref_items), names(sample))
+if (length(pref_missing)) stop("Missing columns: ", paste(pref_missing, collapse = ", "))
+if (!all(na.omit(sample$impact) %in% 0:1)) stop("Check impact coding.")
 
 # Identify the observed voting scale separately for each item. Keep these
 # codes separate from the other four-point responses.
